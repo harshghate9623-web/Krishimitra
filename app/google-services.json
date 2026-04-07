@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "477682727394",
+    "project_id": "krushimitra-27b2e",
+    "storage_bucket": "krushimitra-27b2e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:477682727394:android:d5c7e46dd977b545d121bb",
+        "android_client_info": {
+          "package_name": "com.krishimitra"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyACMpCyBToTiwhRmR-tiH6gpwvjzmtItcE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- ✅ Include shared preferences for user settings -->
+    <include domain="sharedpref" path="." />
+
+    <!-- ✅ Exclude sensitive data -->
+    <exclude domain="sharedpref" path="firebase_auth.xml" />
+    <exclude domain="sharedpref" path="api_keys.xml" />
+    <exclude domain="file" path="crash_logs" />
+    <exclude domain="file" path="cache" />
+
+    <!-- ✅ Include app database -->
+    <include domain="database" path="." />
+</full-backup-content>

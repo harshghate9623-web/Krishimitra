@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="languages">
+        <item>English</item>
+        <item>हिन्दी (Hindi)</item>
+        <item>मराठी (Marathi)</item>
+    </string-array>
+</resources>

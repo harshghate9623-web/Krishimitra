@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <!-- Warm Krishi Palette -->
+    <color name="primary">#558B2F</color>
+    <color name="primary_light">#F1F8E9</color>
+    <color name="primary_dark">#33691E</color>
+    <color name="secondary">#F57C00</color>
+    <color name="secondary_light">#FFF3E0</color>
+    <color name="accent_warm">#BF360C</color>
+
+    <!-- Backgrounds - Warmer Neutrals -->
+    <color name="background">#FFFBFA</color>
+    <color name="surface">#FFFBFA</color>
+    <color name="surface_variant">#F5EEEB</color>
+
+    <!-- Text - Deep Brownish Tones -->
+    <color name="on_primary">#FFFFFF</color>
+    <color name="on_background">#201A17</color>
+    <color name="on_surface">#201A17</color>
+    <color name="text_secondary">#52443D</color>
+    <color name="text_tertiary">#85736E</color>
+
+    <!-- Utilities -->
+    <color name="border">#EBE0DB</color>
+    <color name="outline_variant">#D8C2BC</color>
+    <color name="success">#689F38</color>
+    <color name="error">#B3261E</color>
+    <color name="warning">#F9A825</color>
+    <color name="info">#0288D1</color>
+
+    <!-- Dark Theme Colors - Warm Dark -->
+    <color name="primary_night">#C5E1A5</color>
+    <color name="primary_dark_night">#253610</color>
+    <color name="secondary_night">#FFB74D</color>
+    <color name="background_night">#1D1B16</color>
+    <color name="surface_night">#26241E</color>
+    <color name="on_primary_night">#253610</color>
+    <color name="on_background_night">#E7E2D9</color>
+    <color name="on_surface_night">#E7E2D9</color>
+    <color name="text_secondary_night">#D0C4BF</color>
+    <color name="border_night">#4F4541</color>
+
+    <!-- Scheme tags -->
+    <color name="scheme_tag_subsidy">#F1F8E9</color>
+    <color name="scheme_tag_insurance">#FFF3E0</color>
+    <color name="scheme_tag_loan">#FBE9E7</color>
+    <color name="scheme_tag_advisory">#F9FBE7</color>
+    <color name="scheme_tag_irrigation">#E1F5FE</color>
+    <color name="scheme_tag_market">#FCE4EC</color>
+    <color name="scheme_tag_default">#F5F5F5</color>
+
+    <!-- Glass Effects -->
+    <color name="glass_white">#BCFFFFFF</color>
+    <color name="glass_stroke">#4DFFFFFF</color>
+
+    <!-- Weather Gradients -->
+    <color name="weather_sunny_start">#FFCE4E</color>
+    <color name="weather_sunny_end">#FF8F00</color>
+    <color name="weather_rainy_start">#4FACFE</color>
+    <color name="weather_rainy_end">#00F2FE</color>
+    <color name="weather_cloudy_start">#93A5CF</color>
+    <color name="weather_cloudy_end">#E4EFE9</color>
+
+    <!-- Generic semantic colors -->
+    <color name="text_primary">#201A17</color>
+    <color name="divider_color">#EBE0DB</color>
+    <color name="scheme_icon_bg">#F1F8E9</color>
+    <color name="gray_light">#D3D3D3</color>
+    <color name="farming_green">#689F38</color>
+</resources>

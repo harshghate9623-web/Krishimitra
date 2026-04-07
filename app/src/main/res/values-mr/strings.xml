@@ -1,0 +1,300 @@
+<resources>
+    <!-- ===================================================
+         अॅप मेटाडेटा
+         =================================================== -->
+    <string name="app_name">कृषी मित्र</string>
+
+    <!-- ===================================================
+         हवामान & स्थान स्ट्रिंग्स
+         =================================================== -->
+    <string name="current_location_label">सध्याचे स्थान 📍</string>
+    <string name="fetching_weather">हवामानाची माहिती घेतली जात आहे…</string>
+    <string name="weather_icon_desc">हवामान स्थिती चिन्ह</string>
+    <string name="humidity_icon_desc">आर्द्रता चिन्ह</string>
+    <string name="wind_icon_desc">वारा चिन्ह</string>
+    <string name="humidity_label">आर्द्रता</string>
+    <string name="wind_label">वाऱ्याचा वेग</string>
+    <string name="temperature_label">तापमान</string>
+    <string name="rain_probability_label">पावसाची शक्यता %</string>
+    <string name="temp_trend_title">तापमानाचा कल</string>
+    <string name="temp_trend_subtitle">ताशी तापमान</string>
+    <string name="rainfall_title">पावसाचा अंदाज</string>
+    <string name="rainfall_subtitle">पुढील 7 दिवसांची पावसाची शक्यता</string>
+    <string name="advisory_title">कृषी सल्लागार</string>
+    <string name="advisory_badge_normal">ℹ माहिती</string>
+    <string name="advisory_badge_warning">⚠ चेतावणी</string>
+    <string name="view_advice_btn">सल्ला पहा</string>
+    <string name="humidity_format">आर्द्रता: %1$d%%</string>
+    <string name="weather_temp_format">%.0f°C</string>
+    <string name="weather_wind_format">%.1f किमी/तास</string>
+    <string name="weather_datetime_format">MMM dd, yyyy  |  hh:mm a</string>
+    <string name="chart_label_temp">तापमान (°C)</string>
+    <string name="chart_label_rain">पावसाची शक्यता (%)</string>
+
+    <!-- ===================================================
+         त्रुटि & परवानगी संदेश
+         =================================================== -->
+    <string name="location_permission_denied">हवामान डेटासाठी स्थान परवानगी आवश्यक आहे।</string>
+    <string name="location_not_found">तुमचे स्थान निर्धारित केले जाऊ शकले नाही। पुन्हा प्रयत्न करा।</string>
+    <string name="location_error">स्थान मिळवण्यात अपयशी। कृपया GPS सेटिंग्ज तपासा।</string>
+    <string name="weather_empty_response">रिकामे हवामान डेटा प्राप्त झाले। कृपया पुन्हा प्रयत्न करा।</string>
+    <string name="weather_invalid_key">अवैध API की। कृपया तुमचे कॉन्फिगरेशन तपासा।</string>
+    <string name="weather_api_error">हवामान सेवा त्रुटि (कोड %1$d)। नंतर पुन्हा प्रयत्न करा।</string>
+    <string name="weather_network_error">इंटरनेट कनेक्शन नाही। तुमचे नेटवर्क तपासा आणि पुन्हा प्रयत्न करा।</string>
+    <string name="connection_failed">कनेक्शन अयशस्वी। कृपया तुमचे इंटरनेट तपासा आणि पुन्हा प्रयत्न करा।</string>
+    <string name="error_configuration">कॉन्फिगरेशन त्रुटि</string>
+    <string name="error_not_logged_in">लॉग इन केलेले नाही। कृपया पुन्हा साइन इन करा।</string>
+    <string name="error_user_not_found">वापरकर्ता प्रोफाइल आढळले नाही।</string>
+    <string name="error_no_farms">कोणतेही शेत आढळले नाही। कृपया तुमच्या प्रोफाइलमध्ये आधी एक शेत जोडा।</string>
+    <string name="error_gemini_api_key_missing">GEMINI_API_KEY उपलब्ध नाही।</string>
+    <string name="error_api_quota_exceeded">API कोटा समाप्त झाला आहे. कृपया पुन्हा प्रयत्न करण्यापूर्वी काही वेळ प्रतीक्षा करा.</string>
+    <string name="error_enter_question">कृपया प्रश्न प्रविष्ट करा.</string>
+    <string name="error_load_failed">माहिती लोड करण्यात अक्षम. कृपया पुन्हा प्रयत्न करा.</string>
+    <string name="error_camera_fail">कॅमेरा सुरू करण्यात अक्षम. कृपया अॅप पुन्हा सुरू करा.</string>
+    <string name="error_no_disease_detected">अद्याप कोणताही रोग आढळला नाही. पान स्थिर ठेवा.</string>
+    <string name="error_field_required">हे क्षेत्र आवश्यक आहे</string>
+    <string name="error_invalid_email">कृपया वैध ईमेल पत्ता प्रविष्ट करा</string>
+    <string name="error_password_too_short">पासवर्ड किमान 6 अक्षरांचा असावा</string>
+    <string name="error_num_farms_invalid">कृपया 1 ते 10 दरम्यानची संख्या प्रविष्ट करा</string>
+    <string name="error_soil_value_invalid">मातीचे मूल्य 0 ते 500 दरम्यान असावे</string>
+
+    <!-- ===================================================
+         होम फ्रॅगमेंट स्ट्रिंग्स
+         =================================================== -->
+    <string name="greeting_morning">शुभ प्रभात</string>
+    <string name="greeting_afternoon">शुभ दुपार</string>
+    <string name="greeting_evening">शुभ संध्या</string>
+    <string name="greeting_format">%1$s, %2$s!</string>
+    <string name="greeting_default">नमस्कार, कृषक!</string>
+    <string name="home_subtitle">चला आज तुमचे शेत तपासूया</string>
+    <string name="select_farm_hint">तुमचा शेत निवडा</string>
+    <string name="detecting_location">स्थान शोधत आहे...</string>
+    <string name="farm_overview_title">माझ्या शेताचा आढावा</string>
+    <string name="crop_progress_label">पिकाची प्रगती</string>
+    <string name="current_crop_label">सध्याचे पीक</string>
+    <string name="farm_size_label">शेताचा आकार</string>
+    <string name="location_label">स्थान</string>
+    <string name="quick_actions_title">त्वरीत कृती</string>
+    <string name="action_ar_scan">AR स्कॅन</string>
+    <string name="action_upload">अपलोड</string>
+    <string name="action_history">इतिहास</string>
+    <string name="action_soil_health">मातीचे आरोग्य</string>
+    <string name="action_schemes">योजना</string>
+    <string name="ai_advisor_card_title">कृषी मित्र AI सल्लागार</string>
+    <string name="ask_ai_action">AI ला विचारा ›</string>
+    <string name="ai_advisor_desc">तुमच्या शेतातील डेटा आणि सध्याच्या हवामानावर आधारित वैयक्तिक पीक सल्ला मिळवा।</string>
+    <string name="market_watch_title">बाजार भाव</string>
+    <string name="show_all_action">सर्व पहा ›</string>
+    <string name="updates_title">अपडेट्स</string>
+    <string name="loading">लोड होत आहे...</string>
+    <string name="unknown_crop">अज्ञात</string>
+    <string name="unknown_disease">अज्ञात रोग</string>
+    <string name="unknown_date">अज्ञात तारीख</string>
+    <string name="location_not_set">स्थान सेट केलेले नाही</string>
+    <string name="view_details">तपशील पहा</string>
+    <string name="scheme_eligibility_label">पात्रता: %1$s</string>
+    <string name="hello_blank_fragment">नमस्कार ब्लँक फ्रॅगमेंट</string>
+    <string name="progress_percent_format">%1$d%%</string>
+
+    <!-- ===================================================
+         सल्लागार & AI विचारा फ्रॅगमेंट स्ट्रिंग्स
+         =================================================== -->
+    <string name="ai_advisor_title">AI सल्लागार</string>
+    <string name="loading_crop_info">पिकाची माहिती घेतली जात आहे...</string>
+    <string name="progress_label">प्रगती</string>
+    <string name="loading_plan">योजना लोड होत आहे...</string>
+    <string name="ai_generating_plan">AI तुमची पीक योजना तयार करत आहे...</string>
+    <string name="advisor_chat_title">सल्लागार चॅट</string>
+    <string name="ask_advisor_hint">तुमच्या सल्लागाराला विचारा...</string>
+    <string name="plan_metrics_format">टप्पे: %1$d | अपेक्षित उत्पन्न: %2$s</string>
+    <string name="expected_yield_label">अपेक्षित उत्पन्न: %1$s</string>
+    <string name="alternative_btn">वैकल्पिक कार्य</string>
+    <string name="read_more_action">अधिक वाचा ›</string>
+    <string name="ai_plus_badge">AI⁺</string>
+    <string name="label_prescription">प्रिस्क्रिप्शन: %1$s</string>
+    <string name="label_amount">प्रमाण: %1$s</string>
+    <string name="label_tip">टीप: %1$s</string>
+    <string name="label_your_query">तुमचा प्रश्न</string>
+    <string name="label_krishimitra_ai">कृषी मित्र AI</string>
+    <string name="label_quick_actions">त्वरीत कृती</string>
+    <string name="label_status">स्थिती: </string>
+    <string name="label_nitrogen">N</string>
+    <string name="label_phosphorus">P</string>
+    <string name="label_potassium">K</string>
+
+    <!-- ✅ नवीन: AI विचारा फ्रॅगमेंट स्ट्रिंग्स (व्यावसायिक UI) -->
+    <string name="detected_disease_label">आढळलेला रोग: %1$s</string>
+    <string name="ai_thinking">विचार करत आहे... 🤔</string>
+    <string name="retry">पुन्हा प्रयत्न करा</string>
+    <string name="home_remedies">🌿 घरगुती उपाय</string>
+    <string name="chemical_solutions">🧪 रासायनिक उपाय</string>
+    <string name="prevention_measures">🛡️ प्रतिबंधात्मक उपाय</string>
+    <string name="get_detailed_info">याबद्दल सविस्तर माहिती मिळवा:</string>
+
+    <!-- ===================================================
+         विश्लेषण फ्रॅगमेंट स्ट्रिंग्स
+         =================================================== -->
+    <string name="upload_analyze_title">अपलोड आणि विश्लेषण</string>
+    <string name="upload_prompt">रोगाचा शोध घेण्यासाठी पानाचा फोटो अपलोड करा</string>
+    <string name="btn_camera">कॅमेरा</string>
+    <string name="btn_gallery">गॅलरी</string>
+    <string name="btn_analyze_leaf">पानाचे विश्लेषण करा</string>
+    <string name="detection_result_title">विश्लेषणाचा निकाल</string>
+    <string name="result_placeholder">निकाल येथे दिसेल</string>
+    <string name="btn_ask_ai_solution">उपाय मिळवण्यासाठी AI ला विचारा</string>
+    <string name="disease_detected">रोग आढळला</string>
+    <string name="healthy_leaf">निरोगी पान</string>
+    <string name="uncertain_result">अनिश्चित निकाल</string>
+    <string name="confidence_percent_format">विश्वास: %1$d%%</string>
+    <string name="low_confidence_msg">विश्वास: %1$d%% (खात्रीशीर वाटण्यासाठी खूप कमी)</string>
+    <string name="try_clearer_image">कृपया अधिक स्पष्ट फोटो वापरा</string>
+    <string name="select_image_first">कृपया आधी एक फोटो निवडा।</string>
+    <string name="analyze_first_msg">AI सल्ला मिळवण्यासाठी आधी फोटोचे विश्लेषण करा।</string>
+    <string name="inference_in_progress">विश्लेषण प्रगतीपथावर आहे...</string>
+    <string name="desc_leaf_icon">पानाचे चिन्ह</string>
+    <string name="desc_placeholder_leaf">प्लेसहोल्डर पानाचे चिन्ह</string>
+    <string name="desc_ask_ai_advice">रोगावरील उपचारांच्या सल्ल्यासाठी AI ला विचारा</string>
+
+    <!-- ===================================================
+         AR लाइव फ्रॅगमेंट स्ट्रिंग्स
+         =================================================== -->
+    <string name="align_leaf_msg">पान फ्रेममध्ये मध्यभागी आणा</string>
+    <string name="keep_steady_msg">पान स्थिर ठेवा</string>
+    <string name="infection_detected">संसर्ग आढळला - AI ला विचारा वर टॅप करा</string>
+    <string name="scanning">स्कॅन होत आहे...</string>
+    <string name="unavailable">अनुपलब्ध</string>
+    <string name="camera_permission_required">AR ओळखीसाठी कॅमेरा परवानगी आवश्यक आहे।</string>
+    <string name="camera_permission_denied_msg">कॅमेरा परवानगी नाकारली।\nसेटिंग्जमध्ये परवानगी द्या.</string>
+    <string name="desc_toggle_flash">फ्लॅश टॉगल करा</string>
+    <string name="desc_back_button">मागे जा</string>
+
+    <!-- ===================================================
+         बातम्या & बाजार स्ट्रिंग्स
+         =================================================== -->
+    <string name="agri_updates">कृषी अपडेट्स</string>
+    <string name="stay_informed">सूचित राहा</string>
+    <string name="live_market_rates">तुमच्या जवळ लाइव बाजार भाव</string>
+    <string name="explore_schemes">योजना शोधा</string>
+    <string name="tab_news">बातम्या</string>
+    <string name="tab_schemes">योजना</string>
+    <string name="tab_market">बाजार भाव</string>
+    <string name="select_state">राज्य निवडा</string>
+    <string name="select_district">जिल्हा निवडा</string>
+    <string name="no_data_available">कोणतीही माहिती उपलब्ध नाही</string>
+    <string name="search_articles">लेख शोधा</string>
+    <string name="label_per_quintal">प्रति क्विंटल</string>
+    <string name="label_modal_price">मॉडल भाव</string>
+    <string name="label_updated_format">अपडेट केले: %1$s</string>
+    <string name="label_price_range">₹%1$s – ₹%2$s</string>
+    <string name="label_price_unit">₹%1$s / क्विंटल</string>
+    <string name="trend_up_desc">भाव वाढत आहेत</string>
+    <string name="trend_down_desc">भाव कमी होत आहेत</string>
+
+    <!-- ===================================================
+         प्रोफाइल फ्रॅगमेंट स्ट्रिंग्स
+         =================================================== -->
+    <string name="my_profile">माझी प्रोफाइल</string>
+    <string name="full_name_hint">पूर्ण नाव</string>
+    <string name="email_read_only_hint">ईमेल (येथे बदली जाऊ शकत नाही)</string>
+    <string name="phone_read_only_hint">फोन (येथे बदली जाऊ शकत नाही)</string>
+    <string name="btn_update_profile">प्रोफाइल अपडेट करा</string>
+    <string name="my_farms_title">माझे शेत</string>
+    <string name="npk_update_notice">NPK मूल्यांसाठी होम मधून मातीचे आरोग्य टॅप करा।</string>
+    <string name="profile_updated_toast">प्रोफाइल यशस्वीरित्या अपडेट केली!</string>
+    <string name="farm_label_format">शेत: %1$s</string>
+    <string name="unnamed_farm">नामविहीन</string>
+    <string name="name_empty_error">नाव रिकामे असू शकत नाही।</string>
+    <string name="farm_name_empty_error">शेत %1$d साठी शेताचे नाव रिकामे असू शकत नाही।</string>
+    <string name="data_mismatch_error">शेत डेटा विसंगत. कृपया पुन्हा लोड करा.</string>
+    <string name="failed_to_load_profile">प्रोफाइल लोड करण्यात अपयशी। कृपया पुन्हा प्रयत्न करा।</string>
+    <string name="menu_farm_history">शेताचा इतिहास</string>
+    <string name="desc_change_photo">प्रोफाइल फोटो बदलण्यासाठी टॅप करा</string>
+
+    <!-- ===================================================
+         इतिहास स्ट्रिंग्स
+         =================================================== -->
+    <string name="history_title">विश्लेषणाचा इतिहास</string>
+    <string name="clear_history">सर्व साफ़ करा</string>
+    <string name="confirm_clear_history_title">इतिहास साफ़ करा</string>
+    <string name="confirm_clear_history_msg">तुम्ही नक्की सर्व इतिहास हटवू इच्छिता?\nही कृती रद्द केली जाऊ शकत नाही.</string>
+    <string name="history_cleared_toast">इतिहास साफ़ केला</string>
+    <string name="mode_ar">📷 AR लाइव</string>
+    <string name="mode_upload">🖼 अपलोड</string>
+    <string name="mode_unknown">अज्ञात</string>
+    <string name="status_healthy">निरोगी</string>
+    <string name="status_disease">रोग</string>
+    <string name="history_subtitle">तुमचे मागील विश्लेषण</string>
+    <string name="no_history_msg">अद्याप कोणतेही विश्लेषण नाही</string>
+    <string name="analyze_leaf_msg">येथे निकाल पाहण्यासाठी पानाचे विश्लेषण करा</string>
+    <string name="desc_no_history_illustration">इतिहास नसल्याचे चित्र</string>
+
+    <!-- ===================================================
+         माती संपादन स्ट्रिंग्स
+         =================================================== -->
+    <string name="soil_health_title">मातीचे आरोग्य संपादित करा</string>
+    <string name="soil_health_subtitle">उत्तम AI सल्ल्यासाठी तुमच्या शेतातील नायट्रोजन, फॉस्फरस आणि पोटॅशियमची पातळी अपडेट करा.</string>
+    <string name="label_nitrogen_edit">नायट्रोजन (N)</string>
+    <string name="label_phosphorus_edit">फॉस्फरस (P)</string>
+    <string name="label_potassium_edit">पोटॅशियम (K)</string>
+    <string name="btn_save_soil">मातीची माहिती जतन करा</string>
+
+    <!-- ===================================================
+         शेत इनपुट स्ट्रिंग्स
+         =================================================== -->
+    <string name="farm_name_hint">शेताचे नाव *</string>
+    <string name="farm_size_hint">शेताचा आकार (उदा. 5 एकर) *</string>
+    <string name="farm_location_hint">शेताचे स्थान (शहर/जिल्हा) *</string>
+    <string name="current_crop_hint">सध्याचे पीक *</string>
+    <string name="soil_conditions_label">माती परिस्थिती (वैकल्पिक)</string>
+    <string name="nitrogen_label">नायट्रोजन</string>
+    <string name="phosphorus_label">फॉस्फोरस</string>
+    <string name="potassium_label">पोटेशियम</string>
+    <string name="label_farm_num">शेत #%1$d</string>
+
+    <!-- ===================================================
+         नेव्हिगेशन स्ट्रिंग्स
+         =================================================== -->
+    <string name="nav_home">होम</string>
+    <string name="nav_ar_scan">AR स्कॅन</string>
+    <string name="nav_ai_ask">AI विचारा</string>
+    <string name="nav_market">बाजार भाव</string>
+    <string name="nav_advisory">सल्लागार</string>
+
+    <!-- ===================================================
+         ड्रॉयर मेनू स्ट्रिंग्स
+         =================================================== -->
+    <string name="menu_profile">प्रोफाइल</string>
+    <string name="menu_history">विश्लेषणाचा इतिहास</string>
+    <string name="menu_about">आमच्याबद्दल</string>
+    <string name="menu_logout">लॉगआउट</string>
+    <string name="rate_limit_message">सर्व्हर व्यस्त आहे. कृपया पुन्हा प्रयत्न करण्यापूर्वी प्रतीक्षा करा.</string>
+    <string name="rate_limit_retry">%1$d सेकंदात पुन्हा प्रयत्न करत आहे...</string>
+    <string name="server_busy">सर्व्हर व्यस्त आहे. पुन्हा प्रयत्न करत आहे...</string>
+
+    <!-- ===================================================
+         लॉगिन & साइनअप स्ट्रिंग्स
+         =================================================== -->
+    <string name="login_welcome">परत स्वागत आहे, शेतकरी!</string>
+    <string name="login_subtitle">तुमचे शेत कार्यक्षमतेने व्यवस्थापित करण्यासाठी लॉग इन करा.</string>
+    <string name="email_hint">ईमेल पत्ता</string>
+    <string name="password_hint">पासवर्ड</string>
+    <string name="forgot_password">पासवर्ड विसरलात?</string>
+    <string name="btn_login">लॉगिन</string>
+    <string name="btn_logging_in">लॉगिन होत आहे...</string>
+    <string name="register_prompt">कृषी मित्रमध्ये नवीन आहात? नोंदणी करा</string>
+    <string name="signup_title">कृषी मित्र</string>
+    <string name="personal_details_label">वैयक्तिक तपशील</string>
+    <string name="full_name_label">पूर्ण नाव</string>
+    <string name="phone_number_label">फोन नंबर</string>
+    <string name="password_length_hint">पासवर्ड (किमान 6 अक्षरे)</string>
+    <string name="password_helper">तुमच्या खात्याच्या संरक्षणासाठी एक मजबूत पासवर्ड वापरा</string>
+    <string name="num_farms_label">शेतांची संख्या</string>
+    <string name="num_farms_helper">1–10 प्रविष्ट करा. शेताचे तपशील खाली दिसतील.</string>
+    <string name="farm_details_label">शेताचे तपशील</string>
+    <string name="btn_create_account">खाते तयार करा</string>
+    <string name="btn_creating_account">खाते तयार होत आहे...</string>
+    <string name="login_prompt">आधीच खाते आहे? लॉगिन करा</string>
+    <string name="toast_reset_email_sent">पासवर्ड रिसेट ईमेल %1$s वर पाठवला आहे.</string>
+    <string name="toast_account_created">खाते यशस्वीरित्या तयार झाले! कृषी मित्रमध्ये तुमचे स्वागत आहे.</string>
+
+</resources>

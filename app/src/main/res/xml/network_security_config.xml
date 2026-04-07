@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- ✅ Global security policy: Disallow cleartext (HTTP) by default -->
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <!-- ✅ Whitelist specific domains for HTTPS traffic -->
+    <domain-config cleartextTrafficPermitted="false">
+        <!-- Firebase & Google Services -->
+        <domain includeSubdomains="true">firebaseio.com</domain>
+        <domain includeSubdomains="true">googleapis.com</domain>
+        <domain includeSubdomains="true">google-analytics.com</domain>
+
+        <!-- Weather API -->
+        <domain includeSubdomains="true">openweathermap.org</domain>
+
+        <!-- News API -->
+        <domain includeSubdomains="true">newsapi.org</domain>
+
+        <!-- Market Data (Mandi) API -->
+        <domain includeSubdomains="true">data.gov.in</domain>
+
+        <!-- GitHub (for some assets or updates if used) -->
+        <domain includeSubdomains="true">github.com</domain>
+    </domain-config>
+</network-security-config>

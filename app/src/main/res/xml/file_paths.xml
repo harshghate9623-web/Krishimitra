@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Camera capture files -->
+    <cache-path
+        android:name="camera"
+        android:path="/" />
+
+    <!-- Image files from gallery -->
+    <external-files-path
+        android:name="images"
+        android:path="Pictures" />
+
+    <!-- General cache -->
+    <external-cache-path
+        android:name="cache"
+        android:path="/" />
+</paths>

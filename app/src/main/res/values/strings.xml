@@ -1,0 +1,303 @@
+<resources>
+    <!-- ===================================================
+         APP METADATA
+         =================================================== -->
+    <string name="app_name">KrishiMitra</string>
+
+    <!-- ===================================================
+         WEATHER & LOCATION STRINGS
+         =================================================== -->
+    <string name="current_location_label">Current Location 📍</string>
+    <string name="fetching_weather">Fetching weather…</string>
+    <string name="weather_icon_desc">Weather condition icon</string>
+    <string name="humidity_icon_desc">Humidity icon</string>
+    <string name="wind_icon_desc">Wind icon</string>
+    <string name="humidity_label">Humidity</string>
+    <string name="wind_label">Wind Speed</string>
+    <string name="temperature_label">Temperature</string>
+    <string name="rain_probability_label">Rain Probability %</string>
+    <string name="temp_trend_title">Temperature Trend</string>
+    <string name="temp_trend_subtitle">Next 24h Hourly Forecast</string>
+    <string name="rainfall_title">Rainfall Prediction</string>
+    <string name="rainfall_subtitle">Next 7 Days Daily Forecast</string>
+    <string name="advisory_title">Agricultural Advisory</string>
+    <string name="advisory_badge_normal">ℹ Info</string>
+    <string name="advisory_badge_warning">⚠ Warning</string>
+    <string name="view_advice_btn">View Advice</string>
+    <string name="humidity_format">Humidity: %1$d%%</string>
+    <string name="weather_temp_format">%.0f°C</string>
+    <string name="weather_wind_format">%.1f km/h</string>
+    <string name="weather_datetime_format">MMM dd, yyyy  |  hh:mm a</string>
+    <string name="chart_label_temp">Temperature (°C)</string>
+    <string name="chart_label_rain">Rainfall (mm)</string>
+
+    <!-- ===================================================
+         ERROR & PERMISSION MESSAGES
+         =================================================== -->
+    <string name="location_permission_denied">Location permission is required for weather data.</string>
+    <string name="location_not_found">Could not determine your location. Try again.</string>
+    <string name="location_error">Failed to get location. Please check GPS settings.</string>
+    <string name="weather_empty_response">Received empty weather data. Please try again.</string>
+    <string name="weather_invalid_key">Invalid API key. Please check your configuration.</string>
+    <string name="weather_api_error">Weather service error (code %1$d). Try again later.</string>
+    <string name="weather_network_error">No internet connection. Check your network and retry.</string>
+    <string name="connection_failed">Connection failed. Please check your internet and try again.</string>
+    <string name="error_configuration">Configuration Error</string>
+    <string name="error_not_logged_in">Not logged in. Please sign in again.</string>
+    <string name="error_user_not_found">User profile not found.</string>
+    <string name="error_no_farms">No farms found. Please add a farm in your profile first.</string>
+    <string name="error_gemini_api_key_missing">GEMINI_API_KEY is missing.\nAdd it to local.properties and rebuild.</string>
+    <string name="error_api_quota_exceeded">API quota exceeded. Please wait a moment before trying again.</string>
+    <string name="error_enter_question">Please enter a question.</string>
+    <string name="error_no_browser">No browser found to open article</string>
+    <string name="error_url_unavailable">Article URL is not available</string>
+    <string name="error_select_farm_first">Please select a farm first</string>
+    <string name="error_load_failed">Failed to load data. Please try again.</string>
+    <string name="error_camera_fail">Camera failed to start.\nPlease restart the app.</string>
+    <string name="error_no_disease_detected">No disease detected yet. Keep the leaf steady within the frame.</string>
+    <string name="error_field_required">This field is required</string>
+    <string name="error_invalid_email">Please enter a valid email address</string>
+    <string name="error_password_too_short">Password must be at least 6 characters</string>
+    <string name="error_num_farms_invalid">Please enter a number between 1 and 10</string>
+    <string name="error_soil_value_invalid">Soil value must be between 0 and 500</string>
+
+    <!-- ===================================================
+         HOME FRAGMENT STRINGS
+         =================================================== -->
+    <string name="greeting_morning">Good Morning</string>
+    <string name="greeting_afternoon">Good Afternoon</string>
+    <string name="greeting_evening">Good Evening</string>
+    <string name="greeting_format">%1$s, %2$s!</string>
+    <string name="greeting_default">Good Morning, Krishak!</string>
+    <string name="home_subtitle">Let\'s check your farm today</string>
+    <string name="select_farm_hint">Select your farm</string>
+    <string name="detecting_location">Detecting Location...</string>
+    <string name="farm_overview_title">My Farm Overview</string>
+    <string name="crop_progress_label">Crop Progress</string>
+    <string name="current_crop_label">Current Crop</string>
+    <string name="farm_size_label">Farm Size</string>
+    <string name="location_label">Location</string>
+    <string name="quick_actions_title">Quick Actions</string>
+    <string name="action_ar_scan">AR Scan</string>
+    <string name="action_upload">Upload</string>
+    <string name="action_history">History</string>
+    <string name="action_soil_health">Soil Health</string>
+    <string name="action_schemes">Schemes</string>
+    <string name="ai_advisor_card_title">KrishiMitra AI Advisor</string>
+    <string name="ask_ai_action">Ask AI ›</string>
+    <string name="ai_advisor_desc">Get personalised crop advice based on your farm data and current weather.</string>
+    <string name="market_watch_title">Market Watch</string>
+    <string name="show_all_action">Show all ›</string>
+    <string name="updates_title">Updates</string>
+    <string name="loading">Loading...</string>
+    <string name="unknown_crop">Unknown</string>
+    <string name="unknown_disease">Unknown Disease</string>
+    <string name="unknown_date">Unknown Date</string>
+    <string name="location_not_set">Location not set</string>
+    <string name="view_details">View Details</string>
+    <string name="scheme_eligibility_label">Eligibility: %1$s</string>
+    <string name="hello_blank_fragment">Hello blank fragment</string>
+    <string name="progress_percent_format">%1$d%%</string>
+
+    <!-- ===================================================
+         ADVISORY & AI ASK FRAGMENT STRINGS
+         =================================================== -->
+    <string name="ai_advisor_title">AI Advisor</string>
+    <string name="loading_crop_info">Loading crop info...</string>
+    <string name="progress_label">Progress</string>
+    <string name="loading_plan">Loading plan...</string>
+    <string name="ai_generating_plan">AI is generating your crop plan...</string>
+    <string name="advisor_chat_title">Advisor Chat</string>
+    <string name="ask_advisor_hint">Ask your advisor...</string>
+    <string name="plan_metrics_format">Steps: %1$d | Expected Yield: %2$s</string>
+    <string name="expected_yield_label">Expected Yield: %1$s</string>
+    <string name="alternative_btn">Alternative task</string>
+    <string name="read_more_action">Read More ›</string>
+    <string name="ai_plus_badge">AI⁺</string>
+    <string name="label_prescription">Prescription: %1$s</string>
+    <string name="label_amount">Amount: %1$s</string>
+    <string name="label_tip">Tip: %1$s</string>
+    <string name="label_your_query">Your Query</string>
+    <string name="label_krishimitra_ai">KrishiMitra AI</string>
+    <string name="label_quick_actions">Quick Actions</string>
+    <string name="label_status">Status: </string>
+    <string name="label_nitrogen">N</string>
+    <string name="label_phosphorus">P</string>
+    <string name="label_potassium">K</string>
+
+    <!-- ✅ NEW: AI Ask Fragment Strings (Professional UI) -->
+    <string name="detected_disease_label">Detected Disease: %1$s</string>
+    <string name="ai_thinking">Thinking... 🤔</string>
+    <string name="retry">Retry</string>
+    <string name="home_remedies">🌿 Home Remedies</string>
+    <string name="chemical_solutions">🧪 Chemical Solutions</string>
+    <string name="prevention_measures">🛡️ Prevention Methods</string>
+    <string name="get_detailed_info">Get detailed info about:</string>
+
+    <!-- ===================================================
+         ANALYZE FRAGMENT STRINGS
+         =================================================== -->
+    <string name="upload_analyze_title">Upload &amp; Analyze</string>
+    <string name="upload_prompt">Upload leaf image for\ndisease detection</string>
+    <string name="btn_camera">Camera</string>
+    <string name="btn_gallery">Gallery</string>
+    <string name="btn_analyze_leaf">Analyze Leaf</string>
+    <string name="detection_result_title">Detection Result</string>
+    <string name="result_placeholder">Result will appear here</string>
+    <string name="btn_ask_ai_solution">Ask AI for Solution</string>
+    <string name="disease_detected">Disease Detected</string>
+    <string name="healthy_leaf">Healthy Leaf</string>
+    <string name="uncertain_result">Uncertain Result</string>
+    <string name="confidence_percent_format">Confidence: %1$d%%</string>
+    <string name="low_confidence_msg">Confidence: %1$d%% (too low to be reliable)</string>
+    <string name="try_clearer_image">Please try a clearer image</string>
+    <string name="select_image_first">Please select an image first.</string>
+    <string name="analyze_first_msg">Analyze an image first to get AI advice.</string>
+    <string name="inference_in_progress">Analysis already in progress...</string>
+    <string name="desc_leaf_icon">Leaf icon</string>
+    <string name="desc_placeholder_leaf">Placeholder leaf icon</string>
+    <string name="desc_ask_ai_advice">Ask AI for disease treatment advice</string>
+
+    <!-- ===================================================
+         AR LIVE FRAGMENT STRINGS
+         =================================================== -->
+    <string name="align_leaf_msg">Align leaf within frame</string>
+    <string name="keep_steady_msg">Keep the leaf steady</string>
+    <string name="infection_detected">Infection detected — tap Ask AI</string>
+    <string name="scanning">Scanning...</string>
+    <string name="unavailable">Unavailable</string>
+    <string name="camera_permission_required">Camera permission is required for AR detection.</string>
+    <string name="camera_permission_denied_msg">Camera permission denied.\nGrant it in Settings.</string>
+    <string name="desc_toggle_flash">Toggle flash</string>
+    <string name="desc_back_button">Navigate back</string>
+
+    <!-- ===================================================
+         NEWS & MARKET STRINGS
+         =================================================== -->
+    <string name="agri_updates">Agri Updates</string>
+    <string name="stay_informed">Stay informed</string>
+    <string name="live_market_rates">Live market rates near you</string>
+    <string name="explore_schemes">Explore schemes</string>
+    <string name="tab_news">News</string>
+    <string name="tab_schemes">Schemes</string>
+    <string name="tab_market">Market Watch</string>
+    <string name="select_state">Select State</string>
+    <string name="select_district">Select District</string>
+    <string name="no_data_available">No data available</string>
+    <string name="search_articles">Search articles</string>
+    <string name="label_per_quintal">per quintal</string>
+    <string name="label_modal_price">Modal price</string>
+    <string name="label_updated_format">Updated: %1$s</string>
+    <string name="label_price_range">₹%1$s – ₹%2$s</string>
+    <string name="label_price_unit">₹%1$s / Quintal</string>
+    <string name="trend_up_desc">Price trending up</string>
+    <string name="trend_down_desc">Price trending down</string>
+
+    <!-- ===================================================
+         PROFILE FRAGMENT STRINGS
+         =================================================== -->
+    <string name="my_profile">My Profile</string>
+    <string name="full_name_hint">Full Name</string>
+    <string name="email_read_only_hint">Email (cannot be changed here)</string>
+    <string name="phone_read_only_hint">Phone (cannot be changed here)</string>
+    <string name="btn_update_profile">Update Profile</string>
+    <string name="my_farms_title">My Farms</string>
+    <string name="npk_update_notice">Tap Soil Health from Home to update NPK values.</string>
+    <string name="profile_updated_toast">Profile updated successfully!</string>
+    <string name="farm_label_format">Farm: %1$s</string>
+    <string name="unnamed_farm">Unnamed</string>
+    <string name="name_empty_error">Name cannot be empty.</string>
+    <string name="farm_name_empty_error">Farm name cannot be empty for Farm %1$d.</string>
+    <string name="data_mismatch_error">Farm data mismatch. Please reload the page.</string>
+    <string name="failed_to_load_profile">Failed to load profile. Please try again.</string>
+    <string name="menu_farm_history">Farm History</string>
+    <string name="desc_change_photo">Tap to change profile photo</string>
+
+    <!-- ===================================================
+         HISTORY STRINGS
+         =================================================== -->
+    <string name="history_title">Detection History</string>
+    <string name="clear_history">Clear All</string>
+    <string name="confirm_clear_history_title">Clear History</string>
+    <string name="confirm_clear_history_msg">Are you sure you want to delete all detection history?\nThis action cannot be undone.</string>
+    <string name="history_cleared_toast">History cleared</string>
+    <string name="mode_ar">📷 AR Live</string>
+    <string name="mode_upload">🖼 Upload</string>
+    <string name="mode_unknown">Unknown</string>
+    <string name="status_healthy">Healthy</string>
+    <string name="status_disease">Disease</string>
+    <string name="history_subtitle">Your previous crop analyses</string>
+    <string name="no_history_msg">No detections yet</string>
+    <string name="analyze_leaf_msg">Analyze a leaf to see results here</string>
+    <string name="desc_no_history_illustration">No history illustration</string>
+
+    <!-- ===================================================
+         SOIL EDIT STRINGS
+         =================================================== -->
+    <string name="soil_health_title">Edit Soil Health</string>
+    <string name="soil_health_subtitle">Update your farm\'s Nitrogen, Phosphorus and Potassium levels for better AI advice.</string>
+    <string name="label_nitrogen_edit">Nitrogen (N)</string>
+    <string name="label_phosphorus_edit">Phosphorus (P)</string>
+    <string name="label_potassium_edit">Potassium (K)</string>
+    <string name="btn_save_soil">Save Soil Health</string>
+
+    <!-- ===================================================
+         FARM INPUT STRINGS
+         =================================================== -->
+    <string name="farm_name_hint">Farm Name *</string>
+    <string name="farm_size_hint">Farm Size (e.g. 5 Acres) *</string>
+    <string name="farm_location_hint">Farm Location (City/District) *</string>
+    <string name="current_crop_hint">Current Crop *</string>
+    <string name="soil_conditions_label">Soil Conditions (Optional)</string>
+    <string name="nitrogen_label">Nitrogen</string>
+    <string name="phosphorus_label">Phosphorus</string>
+    <string name="potassium_label">Potassium</string>
+    <string name="label_farm_num">Farm #%1$d</string>
+
+    <!-- ===================================================
+         NAVIGATION STRINGS
+         =================================================== -->
+    <string name="nav_home">Home</string>
+    <string name="nav_ar_scan">AR Scan</string>
+    <string name="nav_ai_ask">AI Ask</string>
+    <string name="nav_market">Market Watch</string>
+    <string name="nav_advisory">Advisory</string>
+
+    <!-- ===================================================
+         DRAWER MENU STRINGS
+         =================================================== -->
+    <string name="menu_profile">Profile</string>
+    <string name="menu_history">Analyzed History</string>
+    <string name="menu_about">About Us</string>
+    <string name="menu_logout">Logout</string>
+    <string name="rate_limit_message">Server is busy. Please wait before trying again.</string>
+    <string name="rate_limit_retry">Retrying in %1$d seconds...</string>
+    <string name="server_busy">Server busy. Retrying...</string>
+
+    <!-- ===================================================
+         LOGIN & SIGNUP STRINGS
+         =================================================== -->
+    <string name="login_welcome">Welcome Back, Farmer!</string>
+    <string name="login_subtitle">Log in to manage your farm efficiently.</string>
+    <string name="email_hint">Email Address</string>
+    <string name="password_hint">Password</string>
+    <string name="forgot_password">Forgot Password?</string>
+    <string name="btn_login">Login</string>
+    <string name="btn_logging_in">Logging in...</string>
+    <string name="register_prompt">New to KrishiMitra? Register</string>
+    <string name="signup_title">KrishiMitra</string>
+    <string name="personal_details_label">Personal Details</string>
+    <string name="full_name_label">Full Name</string>
+    <string name="phone_number_label">Phone Number</string>
+    <string name="password_length_hint">Password (min. 6 characters)</string>
+    <string name="password_helper">Use a strong password to protect your account</string>
+    <string name="num_farms_label">Number of Farms</string>
+    <string name="num_farms_helper">Enter 1–10. Farm details will appear below.</string>
+    <string name="farm_details_label">Farm Details</string>
+    <string name="btn_create_account">Create Account</string>
+    <string name="btn_creating_account">Creating Account...</string>
+    <string name="login_prompt">Already have an account? Login</string>
+    <string name="toast_reset_email_sent">Password reset email sent to %1$s. Check your inbox.</string>
+    <string name="toast_account_created">Account created successfully! Welcome to KrishiMitra.</string>
+
+</resources>
