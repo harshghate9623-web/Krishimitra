@@ -5,115 +5,97 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:layout_marginHorizontal="16dp"
     android:layout_marginBottom="12dp"
     android:clickable="true"
     android:focusable="true"
-    app:cardCornerRadius="16dp"
+    app:cardBackgroundColor="?attr/colorSurface"
+    app:cardCornerRadius="18dp"
     app:cardElevation="2dp"
     app:strokeWidth="0dp">
 
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:orientation="vertical"
         android:padding="16dp">
-
-        <!-- Scheme Icon -->
-        <com.google.android.material.imageview.ShapeableImageView
-            android:id="@+id/ivSchemeIcon"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="@color/scheme_icon_bg"
-            android:padding="10dp"
-            android:src="@drawable/ic_leaf"
-            android:contentDescription="@string/explore_schemes"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full"
-            app:tint="@color/primary" />
 
         <!-- Scheme Name -->
         <TextView
             android:id="@+id/tvSchemeName"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="12dp"
-            android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
-            android:textColor="@color/text_primary"
-            app:layout_constraintEnd_toStartOf="@id/ivSchemeIcon"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            tools:text="PM-KISAN Nidhi" />
-
-        <!-- Type Chip -->
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chipSchemeType"
-            style="@style/Widget.Material3.Chip.Assist"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:textSize="10sp"
-            android:textColor="@color/text_primary"
-            app:chipMinHeight="24dp"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/tvSchemeName"
-            tools:text="Subsidy" />
+            android:textColor="?attr/colorOnSurface"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:lineSpacingMultiplier="1.2"
+            tools:text="Crop Insurance Scheme" />
 
         <!-- Description -->
         <TextView
             android:id="@+id/tvSchemeDesc"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
-            android:textColor="@color/text_secondary"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/chipSchemeType"
-            tools:text="Direct income support of ₹6,000 per year..." />
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textSize="13sp"
+            android:maxLines="3"
+            android:ellipsize="end"
+            android:lineSpacingMultiplier="1.3"
+            tools:text="Crop Insurance Scheme concentrates on managing padio deliciente sub goctame and awakeine domraciong noxine..." />
 
-        <!-- Eligibility row -->
-        <TextView
-            android:id="@+id/tvEligibility"
-            android:layout_width="0dp"
+        <!-- Bottom row: Summary label + Apply button -->
+        <RelativeLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:drawablePadding="4dp"
-            android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
-            android:textColor="@color/text_primary"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/tvSchemeDesc"
-            tools:text="Eligibility: All landholding farmers" />
+            android:layout_marginTop="14dp"
+            android:gravity="center_vertical">
 
-        <!-- Divider -->
-        <View
-            android:id="@+id/divider"
+            <!-- Summary / Eligibility text (left) -->
+            <TextView
+                android:id="@+id/tvEligibility"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerVertical="true"
+                android:layout_alignParentStart="true"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="12sp"
+                tools:text="Summary" />
+
+            <!-- Apply pill button (right) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnViewDetails"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
+                android:text="Apply"
+                android:textAllCaps="false"
+                android:textSize="13sp"
+                android:textColor="@color/white"
+                android:textStyle="bold"
+                android:backgroundTint="?attr/colorPrimary"
+                app:rippleColor="#81C784"
+                app:cornerRadius="50dp"
+                android:paddingHorizontal="24dp"
+                android:contentDescription="Apply for this scheme" />
+
+        </RelativeLayout>
+
+        <!-- Hidden views still referenced in the adapter -->
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chipSchemeType"
             android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_marginTop="12dp"
-            android:background="@color/divider_color"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/tvEligibility" />
+            android:layout_height="0dp"
+            android:visibility="gone"
+            tools:text="Subsidy" />
 
-        <!-- View Details button -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnViewDetails"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/view_details"
-            android:textAllCaps="false"
-            android:textColor="@color/primary"
-            android:textSize="12sp"
-            app:icon="@drawable/ic_open_link"
-            app:iconSize="14dp"
-            app:iconGravity="end"
-            app:iconTint="@color/primary"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/divider" />
+        <ImageView
+            android:id="@+id/ivSchemeIcon"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone"
+            android:contentDescription="@string/explore_schemes" />
 
-    </androidx.constraintlayout.widget.ConstraintLayout>
-
+    </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

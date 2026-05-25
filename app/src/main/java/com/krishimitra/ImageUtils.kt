@@ -126,30 +126,54 @@ object ImageUtils {
      */
     private fun yuv420ToNv21(image: Image): ByteArray {
         val planes = image.planes
-        if (planes.size < 3) {
-            throw IllegalArgumentException("Image must have 3 planes (YUV420), got ${planes.size}")
-        }
-
         val yBuffer = planes[0].buffer
         val uBuffer = planes[1].buffer
         val vBuffer = planes[2].buffer
 
-        val ySize = yBuffer.remaining()
-        val uSize = uBuffer.remaining()
-        val vSize = vBuffer.remaining()
+        val width = image.width
+        val height = image.height
+        val ySize = width * height
+        val uvSize = width * height / 2
+        val nv21 = ByteArray(ySize + uvSize)
 
-        Log.d(TAG, "YUV420 sizes - Y: $ySize, U: $uSize, V: $vSize")
+        val yRowStride = planes[0].rowStride
+        val yPixelStride = planes[0].pixelStride
+        val yBufferPosition = yBuffer.position()
 
-        // ✅ Create NV21 array: [Y...][V U V U ...]
-        val nv21 = ByteArray(ySize + uSize + vSize)
+        Log.d(TAG, "YUV420 Planes Info - Y(row=$yRowStride, pix=$yPixelStride, pos=$yBufferPosition), " +
+                "U(row=${planes[1].rowStride}, pix=${planes[1].pixelStride}, pos=${uBuffer.position()}), " +
+                "V(row=${planes[2].rowStride}, pix=${planes[2].pixelStride}, pos=${vBuffer.position()}), size=${width}x${height}")
 
-        // Copy Y channel
-        yBuffer.get(nv21, 0, ySize)
+        // Copy Y channel, handling potential row padding/stride and position offset
+        if (yPixelStride == 1 && yRowStride == width) {
+            yBuffer.position(yBufferPosition)
+            yBuffer.get(nv21, 0, ySize)
+        } else {
+            for (row in 0 until height) {
+                yBuffer.position(yBufferPosition + row * yRowStride)
+                yBuffer.get(nv21, row * width, width)
+            }
+        }
 
-        // Copy V and U interleaved (NV21 format)
-        // Standard NV21 is [Y...][V U V U ...], not [Y...][U V U V ...]
-        vBuffer.get(nv21, ySize, vSize)
-        uBuffer.get(nv21, ySize + vSize, uSize)
+        val vRowStride = planes[2].rowStride
+        val vPixelStride = planes[2].pixelStride
+        val vBufferPosition = vBuffer.position()
+
+        val uRowStride = planes[1].rowStride
+        val uPixelStride = planes[1].pixelStride
+        val uBufferPosition = uBuffer.position()
+
+        // Interleave V and U plane bytes into the nv21 array (NV21 expects V, U, V, U...)
+        var pos = ySize
+        for (row in 0 until height / 2) {
+            for (col in 0 until width / 2) {
+                val vIndex = vBufferPosition + row * vRowStride + col * vPixelStride
+                val uIndex = uBufferPosition + row * uRowStride + col * uPixelStride
+
+                nv21[pos++] = vBuffer.get(vIndex)
+                nv21[pos++] = uBuffer.get(uIndex)
+            }
+        }
 
         return nv21
     }

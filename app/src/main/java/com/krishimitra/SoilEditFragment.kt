@@ -12,20 +12,17 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
-import kotlinx.coroutines.withContext
+import retrofit2.Call
+import retrofit2.Callback
+import retrofit2.Response
+import android.content.Context
 
 /**
  * Fragment for editing soil NPK values.
  */
 class SoilEditFragment : Fragment() {
 
-    private val db: FirebaseFirestore by lazy { FirebaseFirestore.getInstance() }
-    private val auth: FirebaseAuth by lazy { FirebaseAuth.getInstance() }
+    // Firebase removed
 
     private var etN: TextInputEditText? = null
     private var etP: TextInputEditText? = null
@@ -81,33 +78,41 @@ class SoilEditFragment : Fragment() {
     }
 
     private fun fetchSoilData() {
-        val userId = auth.currentUser?.uid ?: return
+        val prefs = requireContext().getSharedPreferences("KrishiSession", Context.MODE_PRIVATE)
+        val uid = prefs.getLong("uid", -1)
+        if (uid == -1L) return
+
         setLoading(true)
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                val doc = withContext(Dispatchers.IO) { db.collection("users").document(userId).get().await() }
-                if (!isAdded) return@launch
+        RetrofitClient.api.getUserFarms(uid).enqueue(object : Callback<List<FarmResponse>> {
+            override fun onResponse(call: Call<List<FarmResponse>>, response: Response<List<FarmResponse>>) {
+                if (!isAdded) return
                 setLoading(false)
-                @Suppress("UNCHECKED_CAST")
-                val farms = doc.get("farms") as? List<Map<String, Any>> ?: emptyList()
-                val farm = farms.find { it["id"] == farmId }
+                val farms = response.body() ?: emptyList()
+                val targetFarmId = farmId?.toLongOrNull()
+                val farm = farms.find { it.id == targetFarmId }
                 if (farm != null) {
-                    etN?.setText((farm["soilN"] as? Long ?: 0L).toString())
-                    etP?.setText((farm["soilP"] as? Long ?: 0L).toString())
-                    etK?.setText((farm["soilK"] as? Long ?: 0L).toString())
+                    etN?.setText(farm.soilN.toInt().toString())
+                    etP?.setText(farm.soilP.toInt().toString())
+                    etK?.setText(farm.soilK.toInt().toString())
                 } else {
                     showToast(getString(R.string.error_load_failed))
                 }
-            } catch (e: Exception) {
-                if (!isAdded) return@launch
+            }
+
+            override fun onFailure(call: Call<List<FarmResponse>>, t: Throwable) {
+                if (!isAdded) return
                 setLoading(false)
                 showToast(getString(R.string.error_load_failed))
             }
-        }
+        })
     }
 
     private fun saveSoilData() {
-        val userId = auth.currentUser?.uid ?: return
+        val prefs = requireContext().getSharedPreferences("KrishiSession", Context.MODE_PRIVATE)
+        val uid = prefs.getLong("uid", -1)
+        val targetFarmId = farmId?.toLongOrNull()
+        if (uid == -1L || targetFarmId == null) return
+
         val n = etN?.text.toString().toIntOrNull()
         val p = etP?.text.toString().toIntOrNull()
         val k = etK?.text.toString().toIntOrNull()
@@ -118,36 +123,52 @@ class SoilEditFragment : Fragment() {
         }
 
         setLoading(true)
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                val doc = withContext(Dispatchers.IO) { db.collection("users").document(userId).get().await() }
-                if (!isAdded) return@launch
-                @Suppress("UNCHECKED_CAST")
-                val farms = (doc.get("farms") as? List<Map<String, Any>>)?.map { it.toMutableMap() }?.toMutableList() ?: run {
+
+        // Fetch farm first to get other details required for update
+        RetrofitClient.api.getUserFarms(uid).enqueue(object : Callback<List<FarmResponse>> {
+            override fun onResponse(call: Call<List<FarmResponse>>, response: Response<List<FarmResponse>>) {
+                if (!isAdded) return
+                val farms = response.body() ?: emptyList()
+                val farm = farms.find { it.id == targetFarmId }
+                
+                if (farm == null) {
                     setLoading(false)
                     showToast(getString(R.string.error_load_failed))
-                    return@launch
+                    return
                 }
-                val index = farms.indexOfFirst { it["id"] == farmId }
-                if (index == -1) {
-                    setLoading(false)
-                    showToast(getString(R.string.error_load_failed))
-                    return@launch
-                }
-                farms[index]["soilN"] = n
-                farms[index]["soilP"] = p
-                farms[index]["soilK"] = k
-                withContext(Dispatchers.IO) { db.collection("users").document(userId).update("farms", farms).await() }
-                if (!isAdded) return@launch
-                setLoading(false)
-                showToast(getString(R.string.profile_updated_toast))
-                parentFragmentManager.popBackStack()
-            } catch (e: Exception) {
-                if (!isAdded) return@launch
+
+                val request = FarmUpdateRequest(
+                    name = farm.name,
+                    size = farm.size,
+                    location = farm.location,
+                    currentCrop = farm.currentCrop,
+                    soilN = n.toDouble(),
+                    soilP = p.toDouble(),
+                    soilK = k.toDouble(),
+                    progress = farm.progress
+                )
+
+                RetrofitClient.api.updateFarm(targetFarmId, request).enqueue(object : Callback<String> {
+                    override fun onResponse(call: Call<String>, response: Response<String>) {
+                        if (!isAdded) return
+                        setLoading(false)
+                        showToast(getString(R.string.profile_updated_toast))
+                        parentFragmentManager.popBackStack()
+                    }
+                    override fun onFailure(call: Call<String>, t: Throwable) {
+                        if (!isAdded) return
+                        setLoading(false)
+                        showToast(getString(R.string.error_load_failed))
+                    }
+                })
+            }
+
+            override fun onFailure(call: Call<List<FarmResponse>>, t: Throwable) {
+                if (!isAdded) return
                 setLoading(false)
                 showToast(getString(R.string.error_load_failed))
             }
-        }
+        })
     }
 
     private fun setLoading(loading: Boolean) {
@@ -157,6 +178,6 @@ class SoilEditFragment : Fragment() {
     }
 
     private fun showToast(msg: String) {
-        if (isAdded) Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+        if (isAdded) Toast.makeText(requireContext().applicationContext, msg, Toast.LENGTH_SHORT).show()
     }
 }

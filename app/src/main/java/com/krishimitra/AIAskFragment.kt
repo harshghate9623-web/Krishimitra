@@ -27,26 +27,27 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 /**
- * AI Ask Fragment — multi-turn chatbot with Gemini API.
+ * AI Ask Fragment — multi-turn chatbot with Groq API (OpenAI-compatible).
  */
 class AIAskFragment : Fragment() {
 
-    private var tvUserQuery: TextView? = null
-    private var tvAIResponse: TextView? = null
+    private var rvChatHistory: androidx.recyclerview.widget.RecyclerView? = null
+    private var btnBack: android.widget.ImageView? = null
     private var progressBar: ProgressBar? = null
     private var etCustomQuery: TextInputEditText? = null
-    private var btnHomeRemedies: MaterialButton? = null
-    private var btnChemicalSolution: MaterialButton? = null
-    private var btnPrevention: MaterialButton? = null
-    private var btnAskCustom: MaterialButton? = null
-    private var scrollView: ScrollView? = null
+    private var btnHomeRemedies: TextView? = null
+    private var btnChemicalSolution: TextView? = null
+    private var btnPrevention: TextView? = null
+    private var btnAskCustom: android.widget.ImageView? = null
+    
+    private lateinit var chatAdapter: ChatAdapter
 
     private lateinit var sharedViewModel: SharedFarmViewModel
     private lateinit var markwon: Markwon
 
-    private val apiKey: String get() = BuildConfig.GEMINI_API_KEY
-    private val primaryModel = "gemini-2.0-flash"
-    private val fallbackModel = "gemini-2.5-flash-lite"
+    private val apiKey: String get() = BuildConfig.GROQ_API_KEY
+    private val primaryModel = "llama-3.3-70b-versatile"
+    private val fallbackModel = "llama-3.1-8b-instant"
 
     private val client: OkHttpClient by lazy {
         val logging = HttpLoggingInterceptor().apply {
@@ -75,9 +76,7 @@ class AIAskFragment : Fragment() {
                     "Always respond in $langName language."
         }
 
-    private val detectedDisease: String?
-        get() = arguments?.getString("detected_disease")?.trim()?.ifBlank { null }
-
+    private var activeDisease: String? = null
     private val TAG = "AIAskFragment"
 
     override fun onCreateView(
@@ -92,19 +91,24 @@ class AIAskFragment : Fragment() {
         sharedViewModel = ViewModelProvider(requireActivity())[SharedFarmViewModel::class.java]
         markwon = Markwon.create(requireContext())
 
-        tvUserQuery = view.findViewById(R.id.tvUserQuery)
-        tvAIResponse = view.findViewById(R.id.tvAIResponse)
+        rvChatHistory = view.findViewById(R.id.rvChatHistory)
+        btnBack = view.findViewById(R.id.btnBack)
         progressBar = view.findViewById(R.id.progressBarAI)
         etCustomQuery = view.findViewById(R.id.etCustomQuery)
         btnHomeRemedies = view.findViewById(R.id.btnHomeRemedies)
         btnChemicalSolution = view.findViewById(R.id.btnChemicalSolution)
         btnPrevention = view.findViewById(R.id.btnPrevention)
         btnAskCustom = view.findViewById(R.id.btnAskCustom)
-        scrollView = view.findViewById(R.id.scrollViewAIAsk)
+
+        chatAdapter = ChatAdapter(markwon)
+        rvChatHistory?.adapter = chatAdapter
+
+        btnBack?.setOnClickListener {
+            requireActivity().onBackPressedDispatcher.onBackPressed()
+        }
 
         if (apiKey.isBlank()) {
-            tvUserQuery?.text = getString(R.string.error_configuration)
-            tvAIResponse?.text = getString(R.string.error_gemini_api_key_missing)
+            chatAdapter.addMessage(ChatMessage("model", getString(R.string.error_gemini_api_key_missing)))
             setQuickActionButtonsEnabled(false)
             return
         }
@@ -113,46 +117,85 @@ class AIAskFragment : Fragment() {
         setupClickListeners()
     }
 
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+        if (!hidden && isAdded) {
+            checkAndApplyPendingDisease()
+        }
+    }
+
+    private fun checkAndApplyPendingDisease() {
+        val pending = sharedViewModel.pendingDisease
+        if (pending != null) {
+            activeDisease = pending
+            sharedViewModel.pendingDisease = null
+            
+            // Clear history and start new context for the detected disease
+            conversationHistory.clear()
+            chatAdapter.clearMessages()
+            
+            val q = getString(R.string.detected_disease_label, pending)
+            chatAdapter.addMessage(ChatMessage("user", q))
+            setQuickActionButtonsEnabled(true)
+            askGroq("Diagnosis and detailed information for $pending. Also suggest immediate prevention and treatment.")
+        }
+    }
+
     override fun onDestroyView() {
         super.onDestroyView()
         activeCall?.cancel()
         activeCall = null
-        tvUserQuery = null
-        tvAIResponse = null
+        rvChatHistory?.adapter = null
+        rvChatHistory = null
+        btnBack = null
         progressBar = null
         etCustomQuery = null
         btnHomeRemedies = null
         btnChemicalSolution = null
         btnPrevention = null
         btnAskCustom = null
-        scrollView = null
     }
 
     private fun setupInitialState() {
-        val disease = detectedDisease
+        activeDisease = arguments?.getString("detected_disease")?.trim()?.ifBlank { null }
+        
+        val disease = activeDisease
         if (disease != null) {
-            tvUserQuery?.text = getString(R.string.detected_disease_label, disease)
+            val q = getString(R.string.detected_disease_label, disease)
+            chatAdapter.addMessage(ChatMessage("user", q))
             setQuickActionButtonsEnabled(true)
-            askGemini("Diagnosis for $disease.")
+            askGroq("Diagnosis for $disease.")
         } else {
-            tvUserQuery?.text = getString(R.string.ai_advisor_card_title)
-            tvAIResponse?.text = getString(R.string.ai_advisor_desc)
-            setQuickActionButtonsEnabled(false)
+            // Check ViewModel if arguments are missing
+            checkAndApplyPendingDisease()
+            if (activeDisease == null) {
+                chatAdapter.addMessage(ChatMessage("model", getString(R.string.ai_advisor_desc)))
+                setQuickActionButtonsEnabled(false)
+            }
         }
     }
 
     private fun setupClickListeners() {
         btnHomeRemedies?.setOnClickListener {
-            val d = detectedDisease ?: run { showNoDiseaseToast(); return@setOnClickListener }
-            askGemini("Home remedies for $d.")
+            val d = activeDisease ?: run { showNoDiseaseToast(); return@setOnClickListener }
+            val q = "Home remedies for $d."
+            chatAdapter.addMessage(ChatMessage("user", q))
+            rvChatHistory?.scrollToPosition(chatAdapter.itemCount - 1)
+            askGroq(q)
         }
         btnChemicalSolution?.setOnClickListener {
-            val d = detectedDisease ?: run { showNoDiseaseToast(); return@setOnClickListener }
-            askGemini("Chemical solution for $d.")
+            val d = activeDisease ?: run { showNoDiseaseToast(); return@setOnClickListener }
+            val q = "Chemical solution for $d."
+            chatAdapter.addMessage(ChatMessage("user", q))
+            rvChatHistory?.scrollToPosition(chatAdapter.itemCount - 1)
+            askGroq(q)
         }
         btnPrevention?.setOnClickListener {
-            val d = detectedDisease ?: run { showNoDiseaseToast(); return@setOnClickListener }
-            askGemini("Prevention for $d.")
+            val d = activeDisease ?: run { showNoDiseaseToast(); return@setOnClickListener }
+            val q = "Prevention for $d."
+            chatAdapter.addMessage(ChatMessage("user", q))
+            rvChatHistory?.scrollToPosition(chatAdapter.itemCount - 1)
+            askGroq(q)
         }
         btnAskCustom?.setOnClickListener { submitCustomQuery() }
         etCustomQuery?.setOnEditorActionListener { _, actionId, _ ->
@@ -166,63 +209,75 @@ class AIAskFragment : Fragment() {
     private fun submitCustomQuery() {
         val query = etCustomQuery?.text?.toString()?.trim() ?: return
         if (query.isEmpty()) {
-            Toast.makeText(context, getString(R.string.error_enter_question), Toast.LENGTH_SHORT).show()
+            showToast(getString(R.string.error_enter_question))
             return
         }
-        tvUserQuery?.text = query
+        chatAdapter.addMessage(ChatMessage("user", query))
+        rvChatHistory?.scrollToPosition(chatAdapter.itemCount - 1)
         val imm = ContextCompat.getSystemService(requireContext(), InputMethodManager::class.java)
         imm?.hideSoftInputFromWindow(etCustomQuery?.windowToken, 0)
         etCustomQuery?.text?.clear()
-        askGemini(query)
+        askGroq(query)
     }
 
     private fun showNoDiseaseToast() {
-        Toast.makeText(context, getString(R.string.analyze_first_msg), Toast.LENGTH_SHORT).show()
+        showToast(getString(R.string.analyze_first_msg))
     }
 
-    private fun askGemini(prompt: String, useFallback: Boolean = false) {
+    private fun askGroq(prompt: String, useFallback: Boolean = false) {
         if (!isAdded || apiKey.isBlank()) return
         activeCall?.cancel()
         val model = if (useFallback) fallbackModel else primaryModel
         showLoading(true)
 
-        val contentsArray = JSONArray().apply {
+        // Build OpenAI-compatible messages array
+        val messagesArray = JSONArray().apply {
+            // System message
             put(JSONObject().apply {
-                put("role", "user")
-                put("parts", JSONArray().put(JSONObject().put("text", systemContext)))
+                put("role", "system")
+                put("content", systemContext)
             })
-            put(JSONObject().apply {
-                put("role", "model")
-                put("parts", JSONArray().put(JSONObject().put("text", "Understood.")))
-            })
+            // Conversation history
             conversationHistory.forEach { (role, content) ->
+                val groqRole = if (role == "model") "assistant" else role
                 put(JSONObject().apply {
-                    put("role", role)
-                    put("parts", JSONArray().put(JSONObject().put("text", content)))
+                    put("role", groqRole)
+                    put("content", content)
                 })
             }
+            // Current user message
             put(JSONObject().apply {
                 put("role", "user")
-                put("parts", JSONArray().put(JSONObject().put("text", prompt)))
+                put("content", prompt)
             })
         }
 
-        val url = "https://generativelanguage.googleapis.com/v1/models/$model:generateContent?key=$apiKey"
+        val url = "https://api.groq.com/openai/v1/chat/completions"
         val requestJson = JSONObject().apply {
-            put("contents", contentsArray)
-            put("generationConfig", JSONObject().apply {
-                put("maxOutputTokens", 1024)
-                put("temperature", 0.7)
-            })
+            put("model", model)
+            put("messages", messagesArray)
+            put("max_tokens", 1024)
+            put("temperature", 0.7)
         }
         val requestBody = requestJson.toString().toRequestBody("application/json; charset=utf-8".toMediaType())
-        val request = Request.Builder().url(url).addHeader("Content-Type", "application/json").post(requestBody).build()
+        val request = Request.Builder()
+            .url(url)
+            .addHeader("Content-Type", "application/json")
+            .addHeader("Authorization", "Bearer $apiKey")
+            .post(requestBody)
+            .build()
         val call = client.newCall(request)
         activeCall = call
         call.enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
                 if (call.isCanceled()) return
-                activity?.runOnUiThread { if (isAdded) { showLoading(false); tvAIResponse?.text = getString(R.string.connection_failed) } }
+                activity?.runOnUiThread { 
+                    if (isAdded) { 
+                        showLoading(false)
+                        chatAdapter.addMessage(ChatMessage("model", getString(R.string.connection_failed)))
+                        rvChatHistory?.scrollToPosition(chatAdapter.itemCount - 1)
+                    } 
+                }
             }
             override fun onResponse(call: Call, response: Response) {
                 if (call.isCanceled()) return
@@ -230,21 +285,51 @@ class AIAskFragment : Fragment() {
                 when {
                     response.isSuccessful && body != null -> {
                         try {
-                            val text = JSONObject(body).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text").trim()
+                            val text = JSONObject(body)
+                                .getJSONArray("choices")
+                                .getJSONObject(0)
+                                .getJSONObject("message")
+                                .getString("content")
+                                .trim()
                             conversationHistory.add("user" to prompt)
                             conversationHistory.add("model" to text)
                             if (conversationHistory.size > 20) conversationHistory.subList(0, 2).clear()
                             activity?.runOnUiThread {
                                 if (isAdded) {
                                     showLoading(false)
-                                    tvAIResponse?.let { markwon.setMarkdown(it, text) }
-                                    scrollView?.post { scrollView?.fullScroll(ScrollView.FOCUS_DOWN) }
+                                    chatAdapter.addMessage(ChatMessage("model", text))
+                                    rvChatHistory?.scrollToPosition(chatAdapter.itemCount - 1)
                                 }
                             }
-                        } catch (e: Exception) { activity?.runOnUiThread { if (isAdded) { showLoading(false); tvAIResponse?.text = getString(R.string.error_load_failed) } } }
+                        } catch (e: Exception) { 
+                            Log.e(TAG, "Parse error: ${e.message}, body: $body")
+                            activity?.runOnUiThread { 
+                                if (isAdded) { 
+                                    showLoading(false)
+                                    chatAdapter.addMessage(ChatMessage("model", getString(R.string.error_load_failed)))
+                                    rvChatHistory?.scrollToPosition(chatAdapter.itemCount - 1)
+                                } 
+                            } 
+                        }
                     }
-                    response.code == 429 -> activity?.runOnUiThread { if (!useFallback) askGemini(prompt, true) else { showLoading(false); tvAIResponse?.text = getString(R.string.error_api_quota_exceeded) } }
-                    else -> activity?.runOnUiThread { if (isAdded) { showLoading(false); tvAIResponse?.text = getString(R.string.connection_failed) } }
+                    response.code == 429 -> activity?.runOnUiThread { 
+                        if (!useFallback) askGroq(prompt, true) 
+                        else { 
+                            showLoading(false)
+                            chatAdapter.addMessage(ChatMessage("model", getString(R.string.error_api_quota_exceeded)))
+                            rvChatHistory?.scrollToPosition(chatAdapter.itemCount - 1)
+                        } 
+                    }
+                    else -> {
+                        Log.e(TAG, "HTTP ${response.code}: $body")
+                        activity?.runOnUiThread { 
+                            if (isAdded) { 
+                                showLoading(false)
+                                chatAdapter.addMessage(ChatMessage("model", getString(R.string.connection_failed)))
+                                rvChatHistory?.scrollToPosition(chatAdapter.itemCount - 1)
+                            } 
+                        }
+                    }
                 }
             }
         })
@@ -253,7 +338,12 @@ class AIAskFragment : Fragment() {
     private fun showLoading(show: Boolean) {
         if (!isAdded) return
         progressBar?.visibility = if (show) View.VISIBLE else View.GONE
-        tvAIResponse?.visibility = if (show) View.GONE else View.VISIBLE
+    }
+
+    private fun showToast(message: String) {
+        if (isAdded) {
+            Toast.makeText(requireContext().applicationContext, message, Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun setQuickActionButtonsEnabled(enabled: Boolean) {

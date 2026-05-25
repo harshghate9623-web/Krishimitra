@@ -1,32 +1,136 @@
-Apple
-Banana
-Cabage
-Cauliflower
-Cherry
-Chilli
-Coffee
-Corn
-Cotton
-Cucumber
-Grapes
-Guava
-Jamun
-Lemon
-Mango
-Moringa
-Orange
-PapperBell
-Peach
-Pomogranate
-Potato
-Rice
-Rose
-Sorgham
-Soyabean
-Spinach
-Strawberry
-Sugarcane
-Tea
-Tomato
-Watermelon
-Wheat
+Apple - Alternaria Leaf Spot
+Apple - Black Rot
+Apple - Brown Spot
+Apple - Gray Spot
+Apple - Healthy
+Apple - Rust
+Apple - Scab
+Banana - Black Sigatoka Disease
+Banana - Bract Mosaic Virus Disease
+Banana - Healthy
+Banana - Insect Pest Disease
+Banana - Moko Disease
+Banana - Panama Disease
+Banana - Yellow Sigatoka Disease
+Cabbage - Black Rot
+Cabbage - Healthy
+Cabbage - Downy Mildew
+Cabbage - Altenaria Spot
+Cauliflower - Black Rot
+Cauliflower - Healthy
+Cauliflower - Insect Hole
+Cherry - Healthy
+Cherry - Powdery Mildew
+Chili - Healthy
+Chili - Leaf Curl
+Chili - Leaf Spot
+Chili - Whitefly
+Chili - Yellowish
+Coffee - Healthy
+Coffee - Red Spider Mite
+Coffee - Rust
+Corn - (Maize) Cercospora Leaf Spot Gray Leaf Spot
+Corn - (Maize) Common Rust
+Corn - (Maize) Northern Leaf Blight
+Corn - (Maize) Healthy
+Cotton - Diseased Leaf
+Cotton - Diseased Plant
+Cotton - Healthy Leaf
+Cotton - Healthy Plant
+Cucumber - Diseased
+Cucumber - Healthy
+Grape - Black Rot
+Grape - Esca (Black Measles)
+Grape - Isariopsis Leaf Blight
+Grape - Healthy
+Guava - Diseased
+Guava - Healthy
+Jamun - Diseased
+Jamun - Healthy
+Lemon - Diseased
+Lemon - Healthy
+Mango - Anthracnose
+Mango - Bacterial Canker
+Mango - Cutting Weevil
+Mango - Die Back
+Mango - Gall Midge
+Mango - Healthy
+Mango - Powdery Mildew
+Mango - Sooty Mould
+Moringa - Healthy
+Moringa - Diseased
+Orange - Citrus Canker
+Orange - Nutrient Deficiency
+Orange - Healthy
+Orange - Multiple Diseases
+Orange - Healthy
+Pepper Bell - Bacterial Spot
+Pepper Bell - Healthy
+Peach - Bacterial Spot
+Peach - Healthy
+Pomegranate - Diseased
+Pomegranate - Healthy
+Potato - Early Blight
+Potato - Late Blight
+Potato - Bacterial Wilt
+Potato - Healthy
+Potato - Leafroll Virus
+Potato - Mosaic Virus
+Potato - Nematode
+Potato - Pests
+Potato - Phytophthora
+Rice - Bacterial Blight
+Rice - Blast
+Rice - Blight
+Rice - Tungro
+Rose - Healthy
+Rose - Rust
+Rose - Slug Sawfly
+Sorghum - Anthracnose And Red Rot
+Sorghum - Cereal Grain Molds
+Sorghum - Covered Kernel Smut
+Sorghum - Head Smut
+Sorghum - Rust
+Sorghum - Loose Smut
+Soybean - Bacterial Pustule
+Soybean - Frogeye Leaf Spot
+Soybean - Healthy
+Soybean - Rust
+Soybean - Sudden Death Syndrome
+Soybean - Target Leaf Spot
+Soybean - Yellow Mosaic
+Spinach - Malabar Spinach (Healthy)
+Spinach - Malabar Spinach (Unhealthy)
+Spinach - Red Spinach (Healthy)
+Spinach - Red Spinach (Unhealthy)
+Spinach - Water Spinach (Healthy)
+Spinach - Water Spinach (Unhealthy)
+Strawberry - Leaf Scorch
+Strawberry - Healthy
+Sugarcane - Bacterial Blight
+Sugarcane - Healthy
+Sugarcane - Red Rot
+Sugarcane - Red Stripe
+Sugarcane - Rust
+Tea - Algal Leaf
+Tea - Anthracnose
+Tea - Bird Eye Spot
+Tea - Brown Blight
+Tea - Healthy
+Tea - Red Leaf Spot
+Tomato - Bacterial Spot
+Tomato - Early Blight
+Tomato - Late Blight
+Tomato - Leaf Mold
+Tomato - Septoria Leaf Spot
+Tomato - Two-Spotted Spider Mite
+Tomato - Target Spot
+Tomato - Yellow Leaf Curl Virus
+Tomato - Mosaic Virus
+Tomato - Healthy
+Watermelon - Anthracnose
+Watermelon - Downy Mildew
+Watermelon - Healthy
+Watermelon - Mosaic Virus
+Wheat - Brown Rust
+Wheat - Septoria

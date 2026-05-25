@@ -3,6 +3,7 @@ package com.krishimitra.ml
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Matrix
 import android.util.Log
 import org.tensorflow.lite.Interpreter
 import org.tensorflow.lite.gpu.CompatibilityList
@@ -43,7 +44,11 @@ import java.nio.channels.FileChannel
 class TFLiteClassifier private constructor(
     private val interpreter: Interpreter,
     private val labels: List<String>,
-    private val gpuDelegate: GpuDelegate?
+    private val gpuDelegate: GpuDelegate?,
+    private val isInputQuantized: Boolean,
+    private val isOutputQuantized: Boolean,
+    private val inputQuantParams: Pair<Float, Int>?,   // scale, zeroPoint
+    private val outputQuantParams: Pair<Float, Int>?   // scale, zeroPoint
 ) : Closeable {
 
     // ── Configuration ─────────────────────────────────────────────────────────
@@ -99,23 +104,66 @@ class TFLiteClassifier private constructor(
      * @param minConfidence Minimum confidence threshold
      * @return Predictions sorted by confidence descending
      */
+    /**
+     * Runs a single TFLite inference and returns raw class probabilities/confidences.
+     */
+    private fun runSingleInference(bitmap: Bitmap): FloatArray? {
+        val inputBuffer = convertBitmapToByteBuffer(bitmap)
+        return try {
+            val confidences: FloatArray
+
+            if (isOutputQuantized) {
+                // ✅ INT8 output: allocate byte array, then dequantize
+                val output = Array(1) { ByteArray(labels.size) }
+                interpreter.run(inputBuffer, output)
+                val scale = outputQuantParams?.first ?: 1f
+                val zeroPoint = outputQuantParams?.second ?: 0
+                confidences = FloatArray(labels.size) { i ->
+                    ((output[0][i].toInt() and 0xFF) - zeroPoint) * scale
+                }
+            } else {
+                // ✅ FLOAT32 output
+                val output = Array(1) { FloatArray(labels.size) }
+                interpreter.run(inputBuffer, output)
+                confidences = output[0]
+            }
+            confidences
+        } catch (e: Exception) {
+            Log.e(TAG, "Single inference failed: ${e.message}", e)
+            null
+        }
+    }
+
+    /**
+     * Flips a bitmap horizontally. Helper for Test-Time Augmentation (TTA).
+     */
+    private fun flipBitmapHorizontal(src: Bitmap): Bitmap {
+        val matrix = Matrix().apply { postScale(-1f, 1f) }
+        return Bitmap.createBitmap(src, 0, 0, src.width, src.height, matrix, true)
+    }
+
     private fun classifyTop(
         bitmap: Bitmap,
         topK: Int,
         minConfidence: Float = 0f
     ): List<ClassificationResult> {
-        // ✅ Convert bitmap to model input format
-        val inputBuffer = convertBitmapToByteBuffer(bitmap)
-
-        // ✅ Prepare output buffer (1 batch, N classes)
-        val output = Array(1) { FloatArray(labels.size) }
-
         return try {
-            // ✅ Run TFLite inference
-            interpreter.run(inputBuffer, output)
+            // ✅ Test-Time Augmentation (TTA): original + horizontal flip
+            val conf1 = runSingleInference(bitmap) ?: return emptyList()
+
+            // Run on horizontally flipped copy
+            val flipped = flipBitmapHorizontal(bitmap)
+            val conf2 = runSingleInference(flipped)
+            flipped.recycle()
+
+            val confidences = if (conf2 != null) {
+                FloatArray(labels.size) { i -> (conf1[i] + conf2[i]) / 2f }
+            } else {
+                conf1
+            }
 
             // ✅ Parse output and sort by confidence
-            output[0]
+            confidences
                 .mapIndexed { index, confidence ->
                     ClassificationResult(
                         label = labels.getOrElse(index) { "Unknown" },
@@ -154,38 +202,215 @@ class TFLiteClassifier private constructor(
      * @return ByteBuffer ready for interpreter.run()
      */
     private fun convertBitmapToByteBuffer(bitmap: Bitmap): ByteBuffer {
-        // ✅ Allocate ByteBuffer for model input
+        // ✅ Allocate ByteBuffer for model input (size depends on quantization)
+        val bytesPerPixelChannel = if (isInputQuantized) 1 else FLOAT_SIZE
         val byteBuffer = ByteBuffer
-            .allocateDirect(FLOAT_SIZE * INPUT_SIZE * INPUT_SIZE * CHANNELS)
+            .allocateDirect(bytesPerPixelChannel * INPUT_SIZE * INPUT_SIZE * CHANNELS)
             .apply { order(ByteOrder.nativeOrder()) }
 
-        // ✅ Resize bitmap to model input size if needed
+        // ✅ Resize and crop bitmap to square model input size if needed
         val resized = if (bitmap.width == INPUT_SIZE && bitmap.height == INPUT_SIZE) {
             bitmap
         } else {
-            Bitmap.createScaledBitmap(bitmap, INPUT_SIZE, INPUT_SIZE, true)
+            centerCropAndResize(bitmap, INPUT_SIZE)
+        }
+
+        // ✅ Enhance image contrast and sharpness to handle low-quality/blurry inputs
+        val enhanced = enhanceBitmap(resized)
+        if (resized !== bitmap && resized !== enhanced) resized.recycle()
+
+        // ✅ Ensure ARGB_8888 config for correct pixel extraction
+        // Gallery/camera images may arrive in RGBA_F16, RGB_565, or HARDWARE configs
+        val safeBitmap = if (enhanced.config != Bitmap.Config.ARGB_8888) {
+            enhanced.copy(Bitmap.Config.ARGB_8888, false).also {
+                if (enhanced !== bitmap) enhanced.recycle()
+            }
+        } else {
+            enhanced
         }
 
         // ✅ Extract RGB pixels
         val pixels = IntArray(INPUT_SIZE * INPUT_SIZE)
-        resized.getPixels(pixels, 0, INPUT_SIZE, 0, 0, INPUT_SIZE, INPUT_SIZE)
+        safeBitmap.getPixels(pixels, 0, INPUT_SIZE, 0, 0, INPUT_SIZE, INPUT_SIZE)
 
-        // ✅ Normalize RGB values to [0, 1] and write to buffer
-        for (px in pixels) {
-            // Extract ARGB components (ignore alpha)
-            val r = ((px shr 16) and 0xFF) * INV_255  // Red
-            val g = ((px shr 8) and 0xFF) * INV_255   // Green
-            val b = (px and 0xFF) * INV_255           // Blue
-
-            byteBuffer.putFloat(r)
-            byteBuffer.putFloat(g)
-            byteBuffer.putFloat(b)
+        if (isInputQuantized) {
+            // ✅ INT8 input: write raw 0-255 byte values (no normalization)
+            val scale = inputQuantParams?.first ?: (1f / 255f)
+            val zeroPoint = inputQuantParams?.second ?: 0
+            for (px in pixels) {
+                val r = (px shr 16) and 0xFF
+                val g = (px shr 8) and 0xFF
+                val b = px and 0xFF
+                // Quantize: q = round(value / scale) + zeroPoint
+                byteBuffer.put(r.toByte())
+                byteBuffer.put(g.toByte())
+                byteBuffer.put(b.toByte())
+            }
+        } else {
+            // ✅ FLOAT32 input: raw [0, 255] float values (no normalization)
+            for (px in pixels) {
+                val r = ((px shr 16) and 0xFF).toFloat()
+                val g = ((px shr 8) and 0xFF).toFloat()
+                val b = (px and 0xFF).toFloat()
+                byteBuffer.putFloat(r)
+                byteBuffer.putFloat(g)
+                byteBuffer.putFloat(b)
+            }
         }
 
-        // ✅ Only recycle if we created a new scaled bitmap
+        // ✅ Recycle intermediate bitmaps (never recycle the original)
+        if (safeBitmap !== enhanced && safeBitmap !== bitmap) safeBitmap.recycle()
+        if (enhanced !== resized && enhanced !== bitmap) enhanced.recycle()
         if (resized !== bitmap) resized.recycle()
 
         return byteBuffer
+    }
+
+    /**
+     * Enhances the input bitmap to handle low-quality, blurry, dark, or low-contrast images.
+     * 
+     * FEATURES:
+     * - YUV conversion: preserves original leaf colors by only modifying the Y (luminance) channel.
+     * - Adaptive preprocessing: bypasses contrast/brightness enhancement if the image is already well-lit
+     *   and high-contrast, matching the training dataset as closely as possible.
+     * - Mild Laplacian Sharpening: softens edge halos and prevents amplification of high-frequency noise.
+     */
+    private fun enhanceBitmap(src: Bitmap): Bitmap {
+        val width = src.width
+        val height = src.height
+        val pixels = IntArray(width * height)
+        src.getPixels(pixels, 0, width, 0, 0, width, height)
+
+        val ys = FloatArray(pixels.size)
+        val us = FloatArray(pixels.size)
+        val vs = FloatArray(pixels.size)
+        
+        var sumY = 0.0
+        var sumYSq = 0.0
+
+        // 1. RGB to YUV BT.601 conversion & stats calculation
+        for (i in pixels.indices) {
+            val color = pixels[i]
+            val r = ((color shr 16) and 0xFF).toFloat()
+            val g = ((color shr 8) and 0xFF).toFloat()
+            val b = (color and 0xFF).toFloat()
+
+            val y = 0.299f * r + 0.587f * g + 0.114f * b
+            val u = -0.169f * r - 0.331f * g + 0.500f * b + 128f
+            val v = 0.500f * r - 0.419f * g - 0.081f * b + 128f
+
+            ys[i] = y
+            us[i] = u
+            vs[i] = v
+
+            sumY += y
+            sumYSq += y * y
+        }
+
+        val n = pixels.size.toDouble()
+        val meanY = sumY / n
+        val varianceY = (sumYSq / n) - (meanY * meanY)
+        val stdDevY = Math.sqrt(Math.max(0.0, varianceY))
+
+        // 2. Adaptive contrast stretching (only if low contrast or poorly lit)
+        // Standard high-quality images have standard deviation >= 30 and mean in [75, 180]
+        if (stdDevY < 30.0 || meanY < 75.0 || meanY > 180.0) {
+            val minY = ys.minOrNull() ?: 0f
+            val maxY = ys.maxOrNull() ?: 255f
+            val rangeY = maxY - minY
+
+            if (rangeY > 5f) {
+                for (i in ys.indices) {
+                    // Soft stretch: Blend 60% stretched with 40% original
+                    val stretchedY = ((ys[i] - minY) * 255f / rangeY).coerceIn(0f, 255f)
+                    ys[i] = 0.6f * stretchedY + 0.4f * ys[i]
+                }
+            }
+        }
+
+        // 3. YUV to RGB back conversion
+        for (i in pixels.indices) {
+            val y = ys[i]
+            val u = us[i]
+            val v = vs[i]
+
+            val r = (y + 1.402f * (v - 128f)).coerceIn(0f, 255f).toInt()
+            val g = (y - 0.344f * (u - 128f) - 0.714f * (v - 128f)).coerceIn(0f, 255f).toInt()
+            val b = (y + 1.772f * (u - 128f)).coerceIn(0f, 255f).toInt()
+
+            val alpha = pixels[i] and -0x1000000
+            pixels[i] = alpha or (r shl 16) or (g shl 8) or b
+        }
+
+        // 4. Soft Sharpening Filter (Milder Laplacian convolution)
+        val sharpenedPixels = IntArray(width * height)
+        System.arraycopy(pixels, 0, sharpenedPixels, 0, pixels.size)
+
+        for (y in 1 until height - 1) {
+            for (x in 1 until width - 1) {
+                var sumR = 0f
+                var sumG = 0f
+                var sumB = 0f
+
+                // Center
+                val pCenter = pixels[y * width + x]
+                sumR += ((pCenter shr 16) and 0xFF) * 1.8f
+                sumG += ((pCenter shr 8) and 0xFF) * 1.8f
+                sumB += (pCenter and 0xFF) * 1.8f
+
+                // Direct neighbors
+                val pTop = pixels[(y - 1) * width + x]
+                val pBottom = pixels[(y + 1) * width + x]
+                val pLeft = pixels[y * width + (x - 1)]
+                val pRight = pixels[y * width + (x + 1)]
+
+                val neighborsR = (((pTop shr 16) and 0xFF) + ((pBottom shr 16) and 0xFF) +
+                                  ((pLeft shr 16) and 0xFF) + ((pRight shr 16) and 0xFF))
+                val neighborsG = (((pTop shr 8) and 0xFF) + ((pBottom shr 8) and 0xFF) +
+                                  ((pLeft shr 8) and 0xFF) + ((pRight shr 8) and 0xFF))
+                val neighborsB = ((pTop and 0xFF) + (pBottom and 0xFF) +
+                                  (pLeft and 0xFF) + (pRight and 0xFF))
+
+                sumR -= neighborsR * 0.2f
+                sumG -= neighborsG * 0.2f
+                sumB -= neighborsB * 0.2f
+
+                val newR = sumR.coerceIn(0f, 255f).toInt()
+                val newG = sumG.coerceIn(0f, 255f).toInt()
+                val newB = sumB.coerceIn(0f, 255f).toInt()
+
+                val alpha = pCenter and -0x1000000
+                sharpenedPixels[y * width + x] = alpha or (newR shl 16) or (newG shl 8) or newB
+            }
+        }
+
+        val enhancedBitmap = Bitmap.createBitmap(width, height, src.config ?: Bitmap.Config.ARGB_8888)
+        enhancedBitmap.setPixels(sharpenedPixels, 0, width, 0, 0, width, height)
+        return enhancedBitmap
+    }
+
+    /**
+     * Resizes a bitmap by cropping it to a square from the center to preserve aspect ratio.
+     * This avoids squashing/stretching the image and yields much higher accuracy.
+     */
+    private fun centerCropAndResize(bitmap: Bitmap, targetSize: Int): Bitmap {
+        val width = bitmap.width
+        val height = bitmap.height
+        val minEdge = minOf(width, height)
+        val x = (width - minEdge) / 2
+        val y = (height - minEdge) / 2
+        
+        val cropped = Bitmap.createBitmap(bitmap, x, y, minEdge, minEdge)
+        
+        return if (minEdge == targetSize) {
+            cropped
+        } else {
+            val scaled = Bitmap.createScaledBitmap(cropped, targetSize, targetSize, true)
+            if (cropped !== bitmap && cropped !== scaled) {
+                cropped.recycle()
+            }
+            scaled
+        }
     }
 
     // ═════════════════════════════════════════════════════════════════════════
@@ -226,7 +451,7 @@ class TFLiteClassifier private constructor(
     companion object {
         // ── Constants ─────────────────────────────────────────────────────────
         private const val TAG = "TFLiteClassifier"
-        private const val MODEL_FILE = "plant_disease_model.tflite"
+        private const val MODEL_FILE = "plant_disease_int8.tflite"
         private const val LABELS_FILE = "labels.txt"
         private const val INPUT_SIZE = 224  // Model expects 224×224 images
         private const val CHANNELS = 3      // RGB
@@ -265,23 +490,47 @@ class TFLiteClassifier private constructor(
 
                 Log.d(TAG, "Loaded ${labels.size} labels")
 
-                // ✅ Configure interpreter options
+                // ✅ Configure interpreter options (GPU delegate with CPU fallback)
                 val compatList = CompatibilityList()
                 var gpuDelegate: GpuDelegate? = null
-
                 val options = Interpreter.Options().apply {
                     if (compatList.isDelegateSupportedOnThisDevice) {
-                        gpuDelegate = GpuDelegate(compatList.bestOptionsForThisDevice)
+                        val delegateOptions = compatList.bestOptionsForThisDevice
+                        gpuDelegate = GpuDelegate(delegateOptions)
                         addDelegate(gpuDelegate)
-                        Log.d(TAG, "GPU delegate initialized")
+                        Log.d(TAG, "GPU delegate enabled successfully")
                     } else {
                         numThreads = NUM_THREADS
-                        Log.d(TAG, "GPU unavailable — using $NUM_THREADS CPU threads")
+                        Log.d(TAG, "GPU not supported. Using $NUM_THREADS CPU threads")
                     }
                 }
 
+                val interp = Interpreter(modelBuffer, options)
+
+                // ✅ Auto-detect input/output tensor types
+                val inputDetails = interp.getInputTensor(0)
+                val outputDetails = interp.getOutputTensor(0)
+
+                val isInputQuantized = inputDetails.dataType() == org.tensorflow.lite.DataType.UINT8
+                val isOutputQuantized = outputDetails.dataType() == org.tensorflow.lite.DataType.UINT8
+
+                val inputQuantParams = if (isInputQuantized) {
+                    val params = inputDetails.quantizationParams()
+                    Pair(params.scale, params.zeroPoint)
+                } else null
+
+                val outputQuantParams = if (isOutputQuantized) {
+                    val params = outputDetails.quantizationParams()
+                    Pair(params.scale, params.zeroPoint)
+                } else null
+
+                val inputShape = inputDetails.shape()
+                Log.d(TAG, "Model input shape: ${inputShape.toList()}, type: ${inputDetails.dataType()}")
+                Log.d(TAG, "Model output type: ${outputDetails.dataType()}, shape: ${outputDetails.shape().toList()}")
+                Log.d(TAG, "Input quantized: $isInputQuantized, Output quantized: $isOutputQuantized")
+
                 // ✅ Create and return classifier
-                TFLiteClassifier(Interpreter(modelBuffer, options), labels, gpuDelegate).also {
+                TFLiteClassifier(interp, labels, gpuDelegate, isInputQuantized, isOutputQuantized, inputQuantParams, outputQuantParams).also {
                     Log.d(TAG, "TFLiteClassifier created successfully")
                 }
             } catch (e: IOException) {
@@ -333,6 +582,15 @@ class TFLiteClassifier private constructor(
                     .readLines()
                     .map { it.trim() }
                     .filter { it.isNotEmpty() }
+                    .map { line ->
+                        // Strip leading index prefix like "0 Anthracnose" → "Anthracnose"
+                        val spaceIdx = line.indexOf(' ')
+                        if (spaceIdx > 0 && line.substring(0, spaceIdx).all { c -> c.isDigit() }) {
+                            line.substring(spaceIdx + 1).trim()
+                        } else {
+                            line
+                        }
+                    }
             } catch (e: IOException) {
                 Log.e(TAG, "Cannot read $LABELS_FILE: ${e.message}", e)
                 emptyList()

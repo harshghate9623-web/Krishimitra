@@ -2,22 +2,27 @@
 
     <item
         android:id="@+id/menu_profile"
+        android:icon="@drawable/ic_profile_custom"
         android:title="@string/menu_profile"/>
 
     <item
         android:id="@+id/menu_history"
+        android:icon="@drawable/ic_history_custom"
         android:title="@string/menu_history"/>
 
     <item
         android:id="@+id/menu_farm_history"
-        android:title="Farm History"/>
+        android:icon="@drawable/ic_farm_history_custom"
+        android:title="@string/menu_farm_history"/>
 
     <item
         android:id="@+id/menu_about"
+        android:icon="@drawable/ic_about_custom"
         android:title="@string/menu_about"/>
 
     <item
         android:id="@+id/menu_logout"
+        android:icon="@drawable/ic_logout_custom"
         android:title="@string/menu_logout"/>
 
 </menu>

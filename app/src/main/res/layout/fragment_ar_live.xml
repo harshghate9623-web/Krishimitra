@@ -18,74 +18,84 @@
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:padding="16dp">
+        android:layout_marginTop="24dp"
+        android:padding="20dp">
 
-        <!-- Back button -->
         <ImageButton
             android:id="@+id/btnBack"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
             android:background="@drawable/glass_button_bg"
             android:src="@android:drawable/ic_menu_revert"
             android:contentDescription="@string/desc_back_button"
-            android:padding="10dp"
+            android:padding="12dp"
             app:tint="@android:color/white" />
 
-        <!-- Title -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_centerInParent="true"
             android:text="@string/nav_ar_scan"
             android:textColor="@android:color/white"
-            android:textSize="18sp"
+            android:textSize="20sp"
             android:textStyle="bold"
             android:shadowColor="#80000000"
             android:shadowDx="1"
             android:shadowDy="1"
-            android:shadowRadius="3" />
+            android:shadowRadius="4" />
 
-        <!-- Flash toggle button -->
         <ImageButton
             android:id="@+id/btnFlash"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
             android:layout_alignParentEnd="true"
             android:background="@drawable/glass_button_bg"
             android:src="@android:drawable/ic_lock_idle_low_battery"
             android:contentDescription="@string/desc_toggle_flash"
-            android:padding="10dp"
+            android:padding="12dp"
             app:tint="@android:color/white" />
 
     </RelativeLayout>
 
-    <!-- ─── Scanning Frame (centred overlay) ─────────────────────────────── -->
+    <!-- ─── Scanning Overlay ─────────────────────────────────────────── -->
     <LinearLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
         android:gravity="center"
-        android:orientation="vertical">
+        android:orientation="vertical"
+        android:paddingBottom="120dp"> <!-- Added padding to move it up away from the card -->
 
-        <ImageView
+        <FrameLayout
             android:layout_width="280dp"
-            android:layout_height="280dp"
-            android:src="@drawable/scanning_frame"
-            android:contentDescription="@string/scanning"
-            android:importantForAccessibility="yes" />
+            android:layout_height="280dp">
+
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:src="@drawable/scanning_frame"
+                android:contentDescription="@string/scanning" />
+
+            <View
+                android:id="@+id/scanBar"
+                android:layout_width="match_parent"
+                android:layout_height="4dp"
+                android:background="@drawable/scan_bar_gradient"
+                android:visibility="gone" />
+        </FrameLayout>
 
         <TextView
+            android:id="@+id/tvScanMsg"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="20dp"
             android:text="@string/align_leaf_msg"
             android:textColor="@android:color/white"
-            android:textSize="15sp"
+            android:textSize="16sp"
+            android:textStyle="bold"
             android:shadowColor="#80000000"
             android:shadowDx="1"
             android:shadowDy="1"
-            android:shadowRadius="3" />
+            android:shadowRadius="4" />
 
     </LinearLayout>
 
@@ -95,40 +105,37 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
-        android:layout_marginStart="24dp"
-        android:layout_marginEnd="24dp"
-        android:layout_marginBottom="40dp"
-        app:cardCornerRadius="24dp"
+        android:layout_marginStart="20dp"
+        android:layout_marginEnd="20dp"
+        android:layout_marginBottom="32dp"
+        app:cardCornerRadius="28dp"
         app:cardElevation="8dp"
-        app:cardBackgroundColor="?attr/colorSurface">
+        app:cardBackgroundColor="@color/surface">
 
         <RelativeLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:padding="20dp">
 
-            <!-- Status dot -->
             <View
                 android:id="@+id/statusIndicator"
-                android:layout_width="14dp"
-                android:layout_height="14dp"
-                android:layout_marginTop="6dp"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_marginTop="8dp"
                 android:background="@drawable/circle_bg"
                 android:backgroundTint="#4CAF50" />
 
-            <!-- "Status:" label -->
             <TextView
                 android:id="@+id/tvStatusLabel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
+                android:layout_marginStart="12dp"
                 android:layout_toEndOf="@id/statusIndicator"
                 android:text="@string/label_status"
-                android:textColor="?attr/colorOnSurface"
+                android:textColor="@color/on_surface"
                 android:textSize="20sp"
                 android:textStyle="bold" />
 
-            <!-- Disease name — main result -->
             <TextView
                 android:id="@+id/tvDisease"
                 android:layout_width="0dp"
@@ -137,59 +144,98 @@
                 android:layout_toStartOf="@id/btnAIAsk"
                 android:layout_marginEnd="8dp"
                 android:text="@string/scanning"
-                android:textColor="?attr/colorOnSurface"
+                android:textColor="@color/on_surface"
                 android:textSize="20sp"
                 android:textStyle="bold"
                 android:ellipsize="end"
                 android:maxLines="1"
                 tools:text="Rice Blast" />
 
-            <!-- Description row -->
             <TextView
                 android:id="@+id/tvDescription"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_below="@id/tvStatusLabel"
-                android:layout_marginStart="24dp"
+                android:layout_marginStart="28dp"
                 android:layout_marginTop="4dp"
                 android:text="@string/keep_steady_msg"
-                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textColor="@color/text_secondary"
                 android:textSize="14sp"
                 tools:text="Infection detected — tap Ask AI" />
 
-            <!-- Confidence row -->
             <TextView
                 android:id="@+id/tvConfidence"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_below="@id/tvDescription"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="6dp"
+                android:layout_marginStart="28dp"
+                android:layout_marginTop="4dp"
                 android:text=""
-                android:textColor="?attr/colorOnSurface"
+                android:textColor="@color/primary"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 tools:text="Confidence: 87%" />
 
-            <!-- AI Ask button -->
+            <!-- AI Ask button — positioned on the right -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnAIAsk"
-                style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="wrap_content"
-                android:layout_height="40dp"
+                android:layout_height="48dp"
                 android:layout_alignParentEnd="true"
-                android:layout_centerVertical="true"
+                android:layout_centerVertical="false"
+                android:layout_alignTop="@id/statusIndicator"
                 android:enabled="false"
                 android:alpha="0.5"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
                 android:text="@string/nav_ai_ask"
                 android:textAllCaps="false"
-                android:textColor="?attr/colorOnPrimaryContainer"
-                android:textSize="13sp"
-                android:contentDescription="@string/desc_ask_ai_advice"
-                app:backgroundTint="?attr/colorPrimaryContainer"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:textColor="@color/white"
+                app:backgroundTint="@color/primary"
                 app:cornerRadius="12dp" />
+
+            <!-- Action Buttons Layout -->
+            <LinearLayout
+                android:id="@+id/layoutActionButtons"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_below="@id/tvConfidence"
+                android:layout_marginTop="16dp"
+                android:orientation="horizontal">
+
+                <!-- Start Scan Button -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnStartScan"
+                    android:layout_width="0dp"
+                    android:layout_height="56dp"
+                    android:layout_weight="1"
+                    android:text="Start Scan"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:textColor="@android:color/white"
+                    app:backgroundTint="@color/primary"
+                    app:cornerRadius="16dp"
+                    app:icon="@android:drawable/ic_menu_search"
+                    app:iconGravity="textStart" />
+
+                <!-- Cancel Button (Hidden by default) -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnCancelScan"
+                    android:layout_width="0dp"
+                    android:layout_height="56dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="12dp"
+                    android:visibility="gone"
+                    android:text="Cancel"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:textColor="@android:color/white"
+                    app:backgroundTint="@android:color/holo_red_dark"
+                    app:cornerRadius="16dp"
+                    app:icon="@android:drawable/ic_menu_close_clear_cancel"
+                    app:iconGravity="textStart" />
+
+            </LinearLayout>
 
         </RelativeLayout>
     </com.google.android.material.card.MaterialCardView>

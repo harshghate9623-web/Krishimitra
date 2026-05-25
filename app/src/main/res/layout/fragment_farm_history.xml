@@ -4,23 +4,25 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/colorSurface">
+    android:background="@color/background">
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbarFarmHistory"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="?attr/colorPrimary"
+        android:background="@android:color/transparent"
         app:title="Farm History"
-        app:titleTextColor="#FFFFFF"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:titleTextColor="@color/on_surface"
+        app:layout_constraintTop_toTopOf="parent"
+        app:elevation="0dp" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvFarmHistory"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:padding="8dp"
+        android:padding="16dp"
         android:clipToPadding="false"
+        android:layoutAnimation="@anim/layout_anim_slide_up"
         app:layout_constraintTop_toBottomOf="@id/toolbarFarmHistory"
         app:layout_constraintBottom_toBottomOf="parent"
         tools:listitem="@layout/item_farm_history" />
@@ -30,6 +32,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:visibility="gone"
+        android:indeterminateTint="@color/primary"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -50,17 +53,17 @@
         <ImageView
             android:layout_width="80dp"
             android:layout_height="80dp"
-            android:src="@drawable/ic_leaf"
-            app:tint="?attr/colorOnSurfaceVariant"
-            android:alpha="0.5" />
+            android:src="@drawable/ic_history_custom"
+            android:alpha="0.2" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:text="No farm history yet"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:textSize="16sp" />
+            android:textColor="@color/text_secondary"
+            android:textSize="18sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

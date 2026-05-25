@@ -130,11 +130,22 @@ class WeatherFragment : Fragment() {
             description.isEnabled = false
             legend.isEnabled = false
             axisRight.isEnabled = false
+            setExtraOffsets(8f, 8f, 8f, 12f)
             xAxis.apply {
                 position = XAxis.XAxisPosition.BOTTOM
                 setDrawGridLines(false)
-                setDrawAxisLine(true)
+                setDrawAxisLine(false)
                 granularity = 1f
+                textSize = 11f
+                textColor = ContextCompat.getColor(requireContext(), R.color.text_secondary)
+                yOffset = 8f
+            }
+            axisLeft.apply {
+                setDrawAxisLine(false)
+                gridColor = ContextCompat.getColor(requireContext(), R.color.text_tertiary)
+                gridLineWidth = 0.5f
+                textSize = 11f
+                textColor = ContextCompat.getColor(requireContext(), R.color.text_secondary)
             }
             setTouchEnabled(false)
         }
@@ -146,12 +157,23 @@ class WeatherFragment : Fragment() {
             description.isEnabled = false
             legend.isEnabled = false
             axisRight.isEnabled = false
-            axisLeft.apply { axisMinimum = 0f }
+            setExtraOffsets(8f, 8f, 8f, 12f)
+            axisLeft.apply {
+                axisMinimum = 0f
+                setDrawAxisLine(false)
+                gridColor = ContextCompat.getColor(requireContext(), R.color.text_tertiary)
+                gridLineWidth = 0.5f
+                textSize = 11f
+                textColor = ContextCompat.getColor(requireContext(), R.color.text_secondary)
+            }
             xAxis.apply {
                 position = XAxis.XAxisPosition.BOTTOM
                 setDrawGridLines(false)
-                setDrawAxisLine(true)
+                setDrawAxisLine(false)
                 granularity = 1f
+                textSize = 11f
+                textColor = ContextCompat.getColor(requireContext(), R.color.text_secondary)
+                yOffset = 8f
             }
             setTouchEnabled(false)
         }
@@ -174,14 +196,15 @@ class WeatherFragment : Fragment() {
         }
 
         val tempDataSet = LineDataSet(tempEntries, getString(R.string.chart_label_temp)).apply {
-            color = ContextCompat.getColor(requireContext(), android.R.color.holo_blue_light)
-            setCircleColor(ContextCompat.getColor(requireContext(), android.R.color.holo_blue_dark))
+            color = ContextCompat.getColor(requireContext(), R.color.primary)
+            setCircleColor(ContextCompat.getColor(requireContext(), R.color.primary))
             lineWidth = 2.5f
             setDrawFilled(true)
             fillAlpha = 50
-            fillColor = ContextCompat.getColor(requireContext(), android.R.color.holo_blue_light)
+            fillColor = ContextCompat.getColor(requireContext(), R.color.primary_light)
             mode = LineDataSet.Mode.CUBIC_BEZIER
             setDrawValues(false)
+            setDrawCircles(false)
         }
         
         tc.data = LineData(tempDataSet)
@@ -214,9 +237,10 @@ class WeatherFragment : Fragment() {
         }
 
         val rainDataSet = BarDataSet(rainEntries, getString(R.string.chart_label_rain)).apply {
-            color = ContextCompat.getColor(requireContext(), android.R.color.holo_green_light)
+            color = ContextCompat.getColor(requireContext(), R.color.secondary)
             setDrawValues(true) 
             valueTextSize = 10f
+            valueTextColor = ContextCompat.getColor(requireContext(), R.color.on_surface)
         }
         
         rc.data = BarData(rainDataSet).apply { barWidth = 0.6f }
@@ -354,6 +378,9 @@ class WeatherFragment : Fragment() {
     }
 
     private fun showError(message: String) {
-        if (isAdded) { showLoading(false); Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show() }
+        if (isAdded) {
+            showLoading(false)
+            Toast.makeText(requireContext().applicationContext, message, Toast.LENGTH_SHORT).show()
+        }
     }
 }

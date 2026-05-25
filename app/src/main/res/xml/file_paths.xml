@@ -2,16 +2,16 @@
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Camera capture files -->
     <cache-path
-        android:name="camera"
-        android:path="/" />
+        name="camera"
+        path="." />
 
     <!-- Image files from gallery -->
     <external-files-path
-        android:name="images"
-        android:path="Pictures" />
+        name="images"
+        path="Pictures" />
 
     <!-- General cache -->
     <external-cache-path
-        android:name="cache"
-        android:path="/" />
+        name="cache"
+        path="." />
 </paths>

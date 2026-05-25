@@ -134,7 +134,7 @@
                 android:textColor="#2E7D32"
                 app:cornerRadius="18dp"
                 app:strokeColor="#2E7D32"
-                app:icon="@drawable/ic_leaf"
+                app:icon="@drawable/ic_swap_simple"
                 app:iconSize="14dp"
                 app:iconTint="#2E7D32"
                 app:iconPadding="4dp" />
@@ -151,7 +151,7 @@
                 android:textColor="#1976D2"
                 app:cornerRadius="18dp"
                 app:strokeColor="#1976D2"
-                app:icon="@android:drawable/ic_menu_info_details"
+                app:icon="@drawable/ic_info_simple"
                 app:iconSize="14dp"
                 app:iconTint="#1976D2"
                 app:iconPadding="4dp" />

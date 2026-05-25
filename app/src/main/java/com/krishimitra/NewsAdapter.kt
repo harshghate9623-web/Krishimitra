@@ -139,14 +139,14 @@ class NewsAdapter : ListAdapter<Article, NewsAdapter.NewsViewHolder>(DIFF_CALLBA
                         )
                     } catch (e: Exception) {
                         Toast.makeText(
-                            itemView.context,
+                            itemView.context.applicationContext,
                             "No browser found to open article",
                             Toast.LENGTH_SHORT
                         ).show()
                     }
                 } else {
                     Toast.makeText(
-                        itemView.context,
+                        itemView.context.applicationContext,
                         "Article URL is not available",
                         Toast.LENGTH_SHORT
                     ).show()

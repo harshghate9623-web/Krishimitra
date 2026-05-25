@@ -80,7 +80,6 @@ class SchemeAdapter : ListAdapter<Scheme, SchemeAdapter.SchemeViewHolder>(DIFF_C
             tvName.text = scheme.name
             chipType.text = scheme.type
             tvDesc.text = scheme.description
-            tvEligibility.text = "Eligibility: ${scheme.eligibility}"
 
             // ── "View Details" button ─────────────────────────────────────────
             /**
@@ -130,7 +129,7 @@ class SchemeAdapter : ListAdapter<Scheme, SchemeAdapter.SchemeViewHolder>(DIFF_C
             }.onFailure {
                 Log.e(TAG, "Failed to open URL: ${it.message}")
                 Toast.makeText(
-                    itemView.context,
+                    itemView.context.applicationContext,
                     "Could not open $context. Please check your browser.",
                     Toast.LENGTH_SHORT
                 ).show()

@@ -1,0 +1,18 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="512dp"
+    android:height="512dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <!-- Background Circle (Red) -->
+    <path
+        android:fillColor="#FF2548"
+        android:pathData="M256,256m-256,0a256,256 0,1 1,512 0a256,256 0,1 1,-512 0" />
+
+    <!-- Simplified Power Icon (White) with padding -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M256,160c-13.2,0 -24,10.8 -24,24v80c0,13.2 10.8,24 24,24s24,-10.8 24,-24v-80c0,-13.2 -10.8,-24 -24,-24z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M336.6,204.6c-9.4,-9.4 -24.6,-9.4 -33.9,0s-9.4,24.6 0,33.9c17.5,17.5 27.3,40.8 27.3,65.5c0,51.3 -41.7,93 -93,93s-93,-41.7 -93,-93c0,-24.7 9.8,-48 27.3,-65.5c9.4,-9.4 9.4,-24.6 0,-33.9s-24.6,-9.4 -33.9,0c-26.6,26.6 -41.3,62 -41.3,99.4c0,77.7 63.3,141 141,141s141,-63.3 141,-141c0,-37.4 -14.7,-72.8 -41.3,-99.4z" />
+</vector>

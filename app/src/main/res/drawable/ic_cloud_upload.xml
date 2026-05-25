@@ -1,0 +1,24 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <!-- Background Cloud Body -->
+    <path
+        android:fillColor="#81B5FF"
+        android:pathData="M17.5,19c3.04,0 5.5,-2.46 5.5,-5.5c0,-2.64 -1.86,-4.85 -4.33,-5.39C17.91,5.09 15.2,3 12,3C9.4,3 7.15,4.39 5.92,6.46C3.12,6.8 1,9.21 1,12.12c0,3.25 2.63,5.88 5.88,5.88" />
+
+    <!-- Right side shade (Circle-like highlight) -->
+    <group>
+        <clip-path android:pathData="M17.5,19c3.04,0 5.5,-2.46 5.5,-5.5c0,-2.64 -1.86,-4.85 -4.33,-5.39C17.91,5.09 15.2,3 12,3C9.4,3 7.15,4.39 5.92,6.46C3.12,6.8 1,9.21 1,12.12c0,3.25 2.63,5.88 5.88,5.88H17.5z" />
+        <path
+            android:fillColor="#4F8CFF"
+            android:pathData="M14,3.5c4.5,0 9,4 9,11s-4.5,11 -9,11z" />
+    </group>
+
+    <!-- Upward Arrow (Black) -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M12,9l-4.5,4.5h3v5h3v-5h3z" />
+</vector>

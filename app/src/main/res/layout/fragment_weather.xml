@@ -1,250 +1,269 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/weather_gradient_bg"
-    android:fillViewport="true">
+    android:background="@color/background">
 
-    <!-- ======================================================
-         LOADING STATE
-         Shown while GPS + network fetch is in progress.
-    ======================================================= -->
-    <FrameLayout
+    <!-- Green Header Background -->
+    <View
+        android:id="@+id/headerBackground"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="140dp"
+        android:background="@color/primary"
+        app:layout_constraintTop_toTopOf="parent" />
 
-        <LinearLayout
-            android:id="@+id/loadingView"
-            android:layout_width="match_parent"
+    <TextView
+        android:id="@+id/tvWeatherTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="24dp"
+        android:layout_marginTop="24dp"
+        android:text="@string/weather_analytics_title"
+        android:textColor="@color/white"
+        android:textSize="24sp"
+        android:textStyle="bold"
+        android:letterSpacing="-0.02"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <TextView
+        android:id="@+id/tvWeatherHeaderSubtitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="24dp"
+        android:layout_marginTop="6dp"
+        android:alpha="0.8"
+        android:text="@string/weather_analytics_subtitle"
+        android:textColor="@color/white"
+        android:textSize="14sp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/tvWeatherTitle" />
+
+    <!-- LOADING STATE -->
+    <LinearLayout
+        android:id="@+id/loadingView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:visibility="gone"
+        android:elevation="10dp"
+        android:background="@color/background"
+        tools:visibility="gone">
+
+        <ProgressBar
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:indeterminateTint="@color/primary" />
+
+        <TextView
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:paddingTop="120dp"
-            android:visibility="gone"
-            tools:visibility="gone">
+            android:layout_marginTop="16dp"
+            android:text="@string/fetching_weather"
+            android:textColor="@color/text_secondary"
+            android:textSize="14sp" />
+    </LinearLayout>
 
-            <ProgressBar
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:indeterminateTint="@color/farming_green" />
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:scrollbars="none"
+        android:clipToPadding="false"
+        android:paddingTop="116dp"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="@string/fetching_weather"
-                android:textColor="#666666"
-                android:textSize="14sp" />
-        </LinearLayout>
-
-        <!-- ======================================================
-             CONTENT GROUP
-             Hidden while loading; shown once data arrives.
-        ======================================================= -->
         <LinearLayout
             android:id="@+id/contentGroup"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:paddingHorizontal="16dp"
+            android:paddingBottom="100dp">
 
-            <!-- ── Top Bar ─────────────────────────────────────── -->
-            <RelativeLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="20dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/app_name"
-                    android:textColor="#333333"
-                    android:textSize="22sp"
-                    android:textStyle="bold" />
-
-            </RelativeLayout>
-
-            <!-- ── Main Weather Card ────────────────────────────── -->
+            <!-- ═══════ Main Weather Card ═══════ -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="#CCFFFFFF"
-                app:cardCornerRadius="24dp"
-                app:cardElevation="0dp"
+                app:cardBackgroundColor="@color/white"
+                app:cardCornerRadius="20dp"
+                app:cardElevation="6dp"
                 app:strokeWidth="0dp">
 
-                <androidx.constraintlayout.widget.ConstraintLayout
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:orientation="vertical"
                     android:padding="20dp">
 
-                    <!-- Location label (populated from city name at runtime) -->
+                    <!-- Location + Date Row -->
                     <TextView
                         android:id="@+id/tvLocationLabel"
-                        android:layout_width="0dp"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/current_location_label"
-                        android:textColor="#333333"
-                        android:textSize="16sp"
-                        android:textStyle="bold"
-                        app:layout_constraintEnd_toStartOf="@id/ivWeatherIcon"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
+                        android:textColor="@color/on_surface"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
 
-                    <!-- Live date & time -->
                     <TextView
                         android:id="@+id/tvDateTime"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:textColor="#666666"
-                        android:textSize="12sp"
-                        app:layout_constraintEnd_toStartOf="@id/ivWeatherIcon"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toBottomOf="@id/tvLocationLabel"
-                        tools:text="Mar 18, 2026 | 10:30 AM" />
-
-                    <!-- Big temperature number -->
-                    <TextView
-                        android:id="@+id/tvTemperature"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:textColor="#333333"
-                        android:textSize="64sp"
-                        android:textStyle="bold"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toBottomOf="@id/tvDateTime"
-                        tools:text="31°C" />
+                        android:layout_marginTop="2dp"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp"
+                        tools:text="May 10, 2026 | 03:32 AM" />
 
-                    <!-- Weather icon (top-right, vertically centred on temperature) -->
-                    <ImageView
-                        android:id="@+id/ivWeatherIcon"
-                        android:layout_width="80dp"
-                        android:layout_height="80dp"
-                        android:contentDescription="@string/weather_icon_desc"
-                        android:src="@drawable/ic_default_weather"
-                        app:layout_constraintBottom_toBottomOf="@id/tvTemperature"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="@id/tvTemperature" />
-
-                    <!-- Condition text below the icon -->
-                    <TextView
-                        android:id="@+id/tvCondition"
-                        android:layout_width="wrap_content"
+                    <!-- Temperature + Icon Row -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:textColor="#555555"
-                        android:textSize="14sp"
-                        app:layout_constraintEnd_toEndOf="@id/ivWeatherIcon"
-                        app:layout_constraintStart_toStartOf="@id/ivWeatherIcon"
-                        app:layout_constraintTop_toBottomOf="@id/ivWeatherIcon"
-                        tools:text="Clear Sky" />
+                        android:layout_marginTop="16dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
-                    <!-- Detail chips: Humidity | Wind -->
+                        <TextView
+                            android:id="@+id/tvTemperature"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:textColor="@color/primary"
+                            android:textSize="52sp"
+                            android:textStyle="bold"
+                            android:letterSpacing="-0.03"
+                            tools:text="28°C" />
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:gravity="center"
+                            android:orientation="vertical">
+
+                            <ImageView
+                                android:id="@+id/ivWeatherIcon"
+                                android:layout_width="72dp"
+                                android:layout_height="72dp"
+                                android:contentDescription="@string/weather_icon_desc"
+                                android:src="@drawable/ic_default_weather" />
+
+                            <TextView
+                                android:id="@+id/tvCondition"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="13sp"
+                                tools:text="Broken clouds" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- Humidity + Wind chips -->
                     <LinearLayout
                         android:id="@+id/detailChips"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="20dp"
-                        android:orientation="horizontal"
-                        app:layout_constraintTop_toBottomOf="@id/tvTemperature">
+                        android:orientation="horizontal">
 
-                        <!-- Humidity chip -->
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_margin="4dp"
+                            android:layout_marginEnd="6dp"
                             android:layout_weight="1"
-                            android:background="@drawable/glass_button_bg"
-                            android:backgroundTint="#10000000"
+                            android:background="@drawable/bg_quick_action"
                             android:gravity="center_vertical"
-                            android:padding="10dp">
+                            android:padding="14dp">
 
                             <ImageView
                                 android:layout_width="20dp"
                                 android:layout_height="20dp"
-                                android:contentDescription="@string/humidity_icon_desc"
                                 android:src="@drawable/ic_humidity"
-                                app:tint="#2196F3" />
+                                app:tint="@color/primary" />
 
                             <LinearLayout
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
+                                android:layout_marginStart="10dp"
                                 android:orientation="vertical">
 
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="@string/humidity_label"
-                                    android:textColor="#999999"
-                                    android:textSize="10sp" />
+                                    android:text="@string/label_humidity_caps"
+                                    android:textColor="@color/text_tertiary"
+                                    android:textSize="10sp"
+                                    android:letterSpacing="0.05"
+                                    android:textStyle="bold" />
 
                                 <TextView
                                     android:id="@+id/tvHumidity"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:textColor="#333333"
-                                    android:textSize="13sp"
+                                    android:layout_marginTop="2dp"
+                                    android:textColor="@color/on_surface"
+                                    android:textSize="14sp"
                                     android:textStyle="bold"
-                                    tools:text="72%" />
+                                    tools:text="43%" />
                             </LinearLayout>
                         </LinearLayout>
 
-                        <!-- Wind chip -->
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_margin="4dp"
+                            android:layout_marginStart="6dp"
                             android:layout_weight="1"
-                            android:background="@drawable/glass_button_bg"
-                            android:backgroundTint="#10000000"
+                            android:background="@drawable/bg_quick_action"
                             android:gravity="center_vertical"
-                            android:padding="10dp">
+                            android:padding="14dp">
 
                             <ImageView
                                 android:layout_width="20dp"
                                 android:layout_height="20dp"
-                                android:contentDescription="@string/wind_icon_desc"
                                 android:src="@drawable/ic_wind"
-                                app:tint="#4CAF50" />
+                                app:tint="@color/primary" />
 
                             <LinearLayout
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
+                                android:layout_marginStart="10dp"
                                 android:orientation="vertical">
 
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="@string/wind_label"
-                                    android:textColor="#999999"
-                                    android:textSize="10sp" />
+                                    android:text="@string/label_wind_caps"
+                                    android:textColor="@color/text_tertiary"
+                                    android:textSize="10sp"
+                                    android:letterSpacing="0.05"
+                                    android:textStyle="bold" />
 
                                 <TextView
                                     android:id="@+id/tvWind"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:textColor="#333333"
-                                    android:textSize="13sp"
+                                    android:layout_marginTop="2dp"
+                                    android:textColor="@color/on_surface"
+                                    android:textSize="14sp"
                                     android:textStyle="bold"
-                                    tools:text="12.0 km/h" />
+                                    tools:text="11.1 km/h" />
                             </LinearLayout>
                         </LinearLayout>
-
                     </LinearLayout>
-
-                </androidx.constraintlayout.widget.ConstraintLayout>
+                </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- ── Temperature Trend Card ───────────────────────── -->
+            <!-- ═══════ Temperature Trend ═══════ -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                app:cardBackgroundColor="#FFFFFF"
+                app:cardBackgroundColor="@color/white"
                 app:cardCornerRadius="20dp"
                 app:cardElevation="2dp"
                 app:strokeWidth="0dp">
@@ -253,38 +272,38 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:padding="20dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/temp_trend_title"
-                        android:textColor="#333333"
-                        android:textSize="16sp"
+                        android:textColor="@color/on_surface"
+                        android:textSize="18sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/temp_trend_subtitle"
-                        android:textColor="#999999"
-                        android:textSize="12sp" />
+                        android:layout_marginTop="4dp"
+                        android:text="@string/temp_trend_subtitle_hourly"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp" />
 
                     <com.github.mikephil.charting.charts.LineChart
                         android:id="@+id/tempChart"
                         android:layout_width="match_parent"
-                        android:layout_height="180dp"
-                        android:layout_marginTop="8dp" />
-
+                        android:layout_height="220dp"
+                        android:layout_marginTop="12dp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- ── Rainfall Prediction Card ─────────────────────── -->
+            <!-- ═══════ Rainfall Prediction ═══════ -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                app:cardBackgroundColor="#FFFFFF"
+                app:cardBackgroundColor="@color/white"
                 app:cardCornerRadius="20dp"
                 app:cardElevation="2dp"
                 app:strokeWidth="0dp">
@@ -293,39 +312,38 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:padding="20dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/rainfall_title"
-                        android:textColor="#333333"
-                        android:textSize="16sp"
+                        android:text="@string/precipitation_label"
+                        android:textColor="@color/on_surface"
+                        android:textSize="18sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/rainfall_subtitle"
-                        android:textColor="#999999"
-                        android:textSize="12sp" />
+                        android:layout_marginTop="4dp"
+                        android:text="@string/rain_prob_subtitle"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp" />
 
                     <com.github.mikephil.charting.charts.BarChart
                         android:id="@+id/rainChart"
                         android:layout_width="match_parent"
-                        android:layout_height="180dp"
-                        android:layout_marginTop="8dp" />
-
+                        android:layout_height="220dp"
+                        android:layout_marginTop="12dp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- ── Agricultural Advisory Card ───────────────────── -->
+            <!-- ═══════ Agricultural Advisory ═══════ -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:layout_marginBottom="24dp"
-                app:cardBackgroundColor="#FFFFFF"
+                app:cardBackgroundColor="@color/white"
                 app:cardCornerRadius="20dp"
                 app:cardElevation="2dp"
                 app:strokeWidth="0dp">
@@ -334,72 +352,63 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:padding="20dp">
 
-                    <!-- Card header row -->
-                    <LinearLayout
+                    <RelativeLayout
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                        android:layout_height="wrap_content">
 
                         <TextView
-                            android:layout_width="0dp"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="@string/advisory_title"
-                            android:textColor="#333333"
-                            android:textSize="16sp"
+                            android:text="@string/smart_advisory_title"
+                            android:textColor="@color/on_surface"
+                            android:textSize="18sp"
                             android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/tvAdvisoryBadge"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:background="@drawable/glass_button_bg"
-                            android:backgroundTint="#FFF3E0"
-                            android:paddingHorizontal="8dp"
+                            android:layout_alignParentEnd="true"
+                            android:background="@drawable/bg_quick_action"
+                            android:paddingHorizontal="12dp"
                             android:paddingVertical="4dp"
-                            android:text="@string/advisory_badge_normal"
-                            android:textColor="#F57C00"
+                            android:text="NORMAL"
+                            android:textColor="@color/primary"
                             android:textSize="10sp"
                             android:textStyle="bold"
                             android:visibility="gone" />
+                    </RelativeLayout>
 
-                    </LinearLayout>
-
-                    <!-- Insight text (populated at runtime) -->
                     <TextView
                         android:id="@+id/tvRecommendation"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="12dp"
                         android:lineSpacingMultiplier="1.4"
-                        android:textColor="#555555"
+                        android:textColor="@color/text_secondary"
                         android:textSize="14sp"
-                        tools:text="✅ Ideal conditions — good day for field operations" />
+                        tools:text="Ideal conditions — good day for field operations" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnViewAdvice"
                         android:layout_width="wrap_content"
-                        android:layout_height="36dp"
+                        android:layout_height="wrap_content"
                         android:layout_gravity="end"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="16dp"
+                        android:text="@string/explore_guidance_btn"
+                        android:textAllCaps="false"
+                        app:backgroundTint="@color/primary_light"
+                        app:cornerRadius="12dp"
+                        android:textColor="@color/primary"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
-                        android:text="@string/view_advice_btn"
-                        android:textAllCaps="false"
-                        android:textSize="12sp"
-                        app:backgroundTint="#F5F5F5"
-                        app:cornerRadius="8dp"
-                        android:textColor="#333333" />
-
+                        app:rippleColor="@color/primary" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
         </LinearLayout>
-        <!-- end contentGroup -->
+    </androidx.core.widget.NestedScrollView>
 
-    </FrameLayout>
-
-</ScrollView>
+</androidx.constraintlayout.widget.ConstraintLayout>

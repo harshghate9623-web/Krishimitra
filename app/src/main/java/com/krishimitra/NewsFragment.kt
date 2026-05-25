@@ -1,11 +1,16 @@
 package com.krishimitra
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Address
 import android.location.Geocoder
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
@@ -14,6 +19,7 @@ import android.widget.*
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -21,6 +27,7 @@ import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.krishimitra.data.LocationData
+import com.krishimitra.data.remote.market.MarketRecord
 import com.krishimitra.data.remote.market.MarketRetrofitInstance
 import com.krishimitra.data.remote.news.NewsRetrofitInstance
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +38,10 @@ import java.util.Locale
 
 /**
  * Fragment for Agricultural News, Government Schemes, and Market Watch.
+ *
+ * Market Watch now features two sub-tabs:
+ * - "Your Current Crop" — shows rates for the user's current farm crop across regions
+ * - "All Crops" — shows all crop rates with a search bar for filtering
  */
 class NewsFragment : Fragment() {
 
@@ -48,13 +59,27 @@ class NewsFragment : Fragment() {
     private var tvEmptyStateText: TextView? = null
     private var layoutTabs: View? = null
 
+    // ─── Market Sub-Tab Views ─────────────────────────────────
+    private var tabYourCrop: TextView? = null
+    private var tabAllCrops: TextView? = null
+    private var searchCropCard: View? = null
+    private var etSearchCrop: EditText? = null
+
     private var newsAdapter: NewsAdapter? = null
     private var marketAdapter: MarketAdapter? = null
 
     private lateinit var fusedLocationClient: FusedLocationProviderClient
+    private lateinit var sharedViewModel: SharedFarmViewModel
     private var fetchJob: Job? = null
     private var spinnerUpdateCount = 0
     private val isUpdatingSpinners get() = spinnerUpdateCount > 0
+
+    // ─── Market Sub-Tab State ─────────────────────────────────
+    /** true = "Your Current Crop" tab active, false = "All Crops" tab active */
+    private var isYourCropActive = true
+
+    /** Full unfiltered list of market records (for client-side search filtering) */
+    private var allCropRecords: List<MarketRecord> = emptyList()
 
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -74,6 +99,8 @@ class NewsFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        sharedViewModel = ViewModelProvider(requireActivity())[SharedFarmViewModel::class.java]
+
         recyclerView = view.findViewById(R.id.recyclerViewUpdates)
         tvHeaderTitle = view.findViewById(R.id.tvHeaderTitle)
         tvHeaderSubtitle = view.findViewById(R.id.tvHeaderSubtitle)
@@ -88,6 +115,12 @@ class NewsFragment : Fragment() {
         tvEmptyStateText = tvEmptyState?.findViewById(R.id.tvEmptyStateText)
         layoutTabs = view.findViewById(R.id.layoutNewsTabs)
 
+        // Market sub-tab views
+        tabYourCrop = view.findViewById(R.id.tabYourCrop)
+        tabAllCrops = view.findViewById(R.id.tabAllCrops)
+        searchCropCard = view.findViewById(R.id.searchCropCard)
+        etSearchCrop = view.findViewById(R.id.etSearchCrop)
+
         recyclerView?.layoutManager = LinearLayoutManager(requireContext())
         newsAdapter = NewsAdapter()
         marketAdapter = MarketAdapter()
@@ -96,15 +129,17 @@ class NewsFragment : Fragment() {
 
         setupTabs()
         setupSpinners()
+        setupMarketSubTabs()
+        setupSearchCrop()
 
         val type = arguments?.getString("type")
         if (type != null) {
             layoutTabs?.visibility = View.GONE
             when (type) {
-                "news" -> loadNewsTab()
-                "schemes" -> loadSchemesTab()
-                "market" -> loadMarketTab()
-                else -> loadMarketTab()
+                "news"    -> { setActiveTab(tabNews);    loadNewsTab() }
+                "schemes" -> { setActiveTab(tabSchemes); loadSchemesTab() }
+                "market"  -> { setActiveTab(tabMarket);  loadMarketTab() }
+                else      -> { setActiveTab(tabMarket);  loadMarketTab() }
             }
         } else {
             layoutTabs?.visibility = View.VISIBLE
@@ -130,9 +165,17 @@ class NewsFragment : Fragment() {
         tvEmptyState = null
         tvEmptyStateText = null
         layoutTabs = null
+        tabYourCrop = null
+        tabAllCrops = null
+        searchCropCard = null
+        etSearchCrop = null
         newsAdapter = null
         marketAdapter = null
     }
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // MAIN TABS (News | Schemes | Market)
+    // ═════════════════════════════════════════════════════════════════════════
 
     private fun setupTabs() {
         tabNews?.setOnClickListener { setActiveTab(tabNews); loadNewsTab() }
@@ -144,9 +187,11 @@ class NewsFragment : Fragment() {
         listOf(tabNews, tabSchemes, tabMarket).forEach { tab ->
             tab?.setBackgroundResource(0)
             tab?.setTextColor(ContextCompat.getColor(requireContext(), android.R.color.darker_gray))
+            tab?.typeface = android.graphics.Typeface.DEFAULT
         }
-        activeTab?.setBackgroundResource(R.drawable.analyze_button_bg)
-        activeTab?.setTextColor(ContextCompat.getColor(requireContext(), android.R.color.white))
+        activeTab?.setBackgroundResource(R.drawable.tab_underline_selected)
+        activeTab?.setTextColor(ContextCompat.getColor(requireContext(), R.color.primary))
+        activeTab?.typeface = android.graphics.Typeface.DEFAULT_BOLD
     }
 
     private fun loadNewsTab() {
@@ -173,8 +218,104 @@ class NewsFragment : Fragment() {
         tvHeaderSubtitle?.text = getString(R.string.live_market_rates)
         marketFilterLayout?.visibility = View.VISIBLE
         recyclerView?.adapter = marketAdapter
+
+        // Reset to "Your Current Crop" sub-tab by default
+        isYourCropActive = true
+        setActiveMarketSubTab(tabYourCrop)
+        searchCropCard?.visibility = View.GONE
+        etSearchCrop?.setText("")
+
         checkLocationPermissionAndDetect()
     }
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // MARKET SUB-TABS (Your Current Crop | All Crops)
+    // ═════════════════════════════════════════════════════════════════════════
+
+    private fun setupMarketSubTabs() {
+        tabYourCrop?.setOnClickListener {
+            if (!isYourCropActive) {
+                isYourCropActive = true
+                setActiveMarketSubTab(tabYourCrop)
+                searchCropCard?.visibility = View.GONE
+                etSearchCrop?.setText("")
+                allCropRecords = emptyList()
+                fetchMarketRates()
+            }
+        }
+
+        tabAllCrops?.setOnClickListener {
+            if (isYourCropActive) {
+                isYourCropActive = false
+                setActiveMarketSubTab(tabAllCrops)
+                searchCropCard?.visibility = View.VISIBLE
+                etSearchCrop?.setText("")
+                allCropRecords = emptyList()
+                fetchMarketRates()
+            }
+        }
+    }
+
+    /**
+     * Style the active market sub-tab with underline and primary color.
+     */
+    private fun setActiveMarketSubTab(activeTab: TextView?) {
+        listOf(tabYourCrop, tabAllCrops).forEach { tab ->
+            tab?.setBackgroundResource(0)
+            tab?.setTextColor(ContextCompat.getColor(requireContext(), android.R.color.darker_gray))
+            tab?.typeface = android.graphics.Typeface.DEFAULT
+        }
+        activeTab?.setBackgroundResource(R.drawable.tab_underline_selected)
+        activeTab?.setTextColor(ContextCompat.getColor(requireContext(), R.color.primary))
+        activeTab?.typeface = android.graphics.Typeface.DEFAULT_BOLD
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // SEARCH (All Crops sub-tab)
+    // ═════════════════════════════════════════════════════════════════════════
+
+    private fun setupSearchCrop() {
+        etSearchCrop?.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                if (!isAdded || isYourCropActive) return
+                val query = s?.toString()?.trim() ?: ""
+                filterAllCrops(query)
+            }
+        })
+    }
+
+    /**
+     * Client-side filter on the cached allCropRecords list.
+     * Filters by commodity name containing the query (case-insensitive).
+     */
+    private fun filterAllCrops(query: String) {
+        if (query.isEmpty()) {
+            marketAdapter?.submitList(allCropRecords)
+            if (allCropRecords.isEmpty()) {
+                showEmptyState(getString(R.string.no_data_available))
+            } else {
+                tvEmptyState?.visibility = View.GONE
+            }
+            return
+        }
+
+        val filtered = allCropRecords.filter { record ->
+            record.commodity?.contains(query, ignoreCase = true) == true
+        }
+
+        marketAdapter?.submitList(filtered)
+        if (filtered.isEmpty()) {
+            showEmptyState(getString(R.string.no_data_available))
+        } else {
+            tvEmptyState?.visibility = View.GONE
+        }
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // LOCATION & SPINNERS
+    // ═════════════════════════════════════════════════════════════════════════
 
     private fun setupSpinners() {
         val stateAdapter = ArrayAdapter<String>(requireContext(), android.R.layout.simple_spinner_item, LocationData.states).apply {
@@ -239,10 +380,16 @@ class NewsFragment : Fragment() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 geocoder.getFromLocation(latitude, longitude, 1, object : Geocoder.GeocodeListener {
                     override fun onGeocode(addresses: MutableList<Address>) {
-                        if (addresses.isNotEmpty()) onResult(addresses[0].adminArea, addresses[0].subAdminArea ?: addresses[0].locality)
-                        else onResult(null, null)
+                        // GeocodeListener callbacks arrive on a background thread on real devices.
+                        // Post back to the main thread before touching any Views.
+                        Handler(Looper.getMainLooper()).post {
+                            if (addresses.isNotEmpty()) onResult(addresses[0].adminArea, addresses[0].subAdminArea ?: addresses[0].locality)
+                            else onResult(null, null)
+                        }
                     }
-                    override fun onError(errorMessage: String?) { onResult(null, null) }
+                    override fun onError(errorMessage: String?) {
+                        Handler(Looper.getMainLooper()).post { onResult(null, null) }
+                    }
                 })
             } else {
                 viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
@@ -275,22 +422,67 @@ class NewsFragment : Fragment() {
         fetchMarketRates()
     }
 
+    // ═════════════════════════════════════════════════════════════════════════
+    // DATA FETCHING
+    // ═════════════════════════════════════════════════════════════════════════
+
+    /**
+     * Fetch market rates from data.gov.in API.
+     *
+     * Behaviour depends on the active market sub-tab:
+     * - "Your Current Crop": filters by the user's current crop commodity name
+     * - "All Crops": fetches all commodities (no commodity filter)
+     */
     private fun fetchMarketRates() {
         if (!isAdded || marketFilterLayout?.visibility != View.VISIBLE) return
         fetchJob?.cancel()
         progressBar?.visibility = View.VISIBLE
         tvEmptyState?.visibility = View.GONE
+
         val selectedState = spinnerState?.selectedItem?.toString()?.trim()?.takeIf { it != "All States" && it.isNotBlank() }
         val selectedDistrict = spinnerDistrict?.selectedItem?.toString()?.trim()?.takeIf { it != "All Districts" && it.isNotBlank() }
+
+        // Determine commodity filter based on active sub-tab
+        val commodityFilter: String? = if (isYourCropActive) {
+            val crop = sharedViewModel.selectedCropName
+            if (crop.isNullOrBlank()) {
+                // No current crop set — show message
+                progressBar?.visibility = View.GONE
+                showEmptyState(getString(R.string.no_current_crop))
+                return
+            }
+            crop
+        } else {
+            null // All crops — no commodity filter
+        }
+
         fetchJob = viewLifecycleOwner.lifecycleScope.launch {
             try {
-                val response = withContext(Dispatchers.IO) { MarketRetrofitInstance.getInstance(requireContext()).api.getMarketRates(state = selectedState, district = selectedDistrict) }
+                val response = withContext(Dispatchers.IO) {
+                    MarketRetrofitInstance.getInstance(requireContext()).api.getMarketRates(
+                        state = selectedState,
+                        district = selectedDistrict,
+                        commodity = commodityFilter
+                    )
+                }
                 if (!isAdded) return@launch
                 progressBar?.visibility = View.GONE
                 if (response.isSuccessful) {
                     val records = response.body()?.records ?: emptyList()
                     if (records.isNotEmpty()) {
-                        marketAdapter?.submitList(records)
+                        if (!isYourCropActive) {
+                            // Cache for client-side search filtering
+                            allCropRecords = records
+                            // Apply any existing search text
+                            val searchText = etSearchCrop?.text?.toString()?.trim() ?: ""
+                            if (searchText.isNotEmpty()) {
+                                filterAllCrops(searchText)
+                            } else {
+                                marketAdapter?.submitList(records)
+                            }
+                        } else {
+                            marketAdapter?.submitList(records)
+                        }
                         tvEmptyState?.visibility = View.GONE
                     } else showEmptyState(getString(R.string.no_data_available))
                 } else showEmptyState(getString(R.string.error_load_failed))

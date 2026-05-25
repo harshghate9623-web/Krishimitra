@@ -9,7 +9,7 @@ if (localPropertiesFile.exists()) {
     println("✅ local.properties loaded successfully")
 } else {
     println("⚠️  WARNING: local.properties not found in project root!")
-    println("   Please create it with: GEMINI_API_KEY=your_key_here")
+    println("   Please create it with: GROQ_API_KEY=your_key_here")
 }
 
 plugins {
@@ -17,7 +17,6 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.ksp)
     kotlin("kapt")
-    id("com.google.gms.google-services")
 }
 
 android {
@@ -35,11 +34,13 @@ android {
 
         // ✅ Inject API keys from local.properties into BuildConfig
         val geminiKey = localProperties.getProperty("GEMINI_API_KEY", "")
+        val groqKey = localProperties.getProperty("GROQ_API_KEY", "")
         val weatherKey = localProperties.getProperty("WEATHER_API_KEY", "")
         val dataGovKey = localProperties.getProperty("DATA_GOV_API_KEY", "")
         val newsKey = localProperties.getProperty("NEWS_API_KEY", "")
 
         buildConfigField("String", "GEMINI_API_KEY", "\"$geminiKey\"")
+        buildConfigField("String", "GROQ_API_KEY", "\"$groqKey\"")
         buildConfigField("String", "WEATHER_API_KEY", "\"$weatherKey\"")
         buildConfigField("String", "DATA_GOV_API_KEY", "\"$dataGovKey\"")
         buildConfigField("String", "NEWS_API_KEY", "\"$newsKey\"")
@@ -71,6 +72,11 @@ android {
         viewBinding = true
         buildConfig = true  // ✅ REQUIRED for BuildConfig fields
     }
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
 
     @Suppress("UnstableApiUsage")
     packaging {
@@ -91,14 +97,9 @@ dependencies {
     implementation(libs.androidx.cardview)
     implementation(libs.androidx.constraintlayout)
 
-    // Firebase
-    implementation(platform(libs.firebase.bom))
-    implementation("com.google.firebase:firebase-auth")
-    implementation("com.google.firebase:firebase-firestore")
-    implementation("com.google.firebase:firebase-storage")
-    implementation("com.google.firebase:firebase-appcheck-playintegrity")
-    implementation("com.google.firebase:firebase-appcheck-debug")
-
+    implementation("com.squareup.retrofit2:retrofit:2.11.0")
+    implementation("com.squareup.retrofit2:converter-gson:2.11.0")
+    implementation("com.squareup.retrofit2:converter-scalars:2.11.0")
     // GMS & Play Integrity
     implementation(libs.play.integrity)
     implementation(libs.play.services.location)

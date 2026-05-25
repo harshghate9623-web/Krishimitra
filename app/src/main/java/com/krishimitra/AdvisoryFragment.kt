@@ -1,5 +1,6 @@
 package com.krishimitra
 
+import android.content.Context
 import android.graphics.Paint
 import android.location.Geocoder
 import android.os.Bundle
@@ -10,13 +11,14 @@ import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.*
 import androidx.fragment.app.Fragment
+import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.card.MaterialCardView
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.ListenerRegistration
+import retrofit2.Call
+import retrofit2.Callback
+import retrofit2.Response
 import com.krishimitra.data.remote.weather.RetrofitInstance
 import io.noties.markwon.Markwon
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +31,7 @@ import okhttp3.logging.HttpLoggingInterceptor
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
+import java.text.SimpleDateFormat
 import java.util.*
 import java.util.concurrent.TimeUnit
 
@@ -57,6 +60,7 @@ data class AdvisoryStep(
 )
 
 data class FarmContext(
+    val id: Long,
     val name: String,
     val location: String,
     val crop: String,
@@ -67,7 +71,10 @@ data class FarmContext(
     val chatHistory: MutableList<Pair<String, String>> = mutableListOf(),
     var weatherInfo: String = "Unknown",
     var isPlanReady: Boolean = false,
-    var isGenerating: Boolean = false
+    var isGenerating: Boolean = false,
+    val size: String = "",
+    var startDate: String? = null,
+    var historySaved: Boolean = false
 )
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -101,12 +108,10 @@ class AdvisoryFragment : Fragment() {
     private var layoutPlanLoading: LinearLayout? = null
     private var tvAdvisorResponse: TextView? = null
     private var chatResponseCard: MaterialCardView? = null
+    private var pbChatLoading: ProgressBar? = null
 
-    private lateinit var db: FirebaseFirestore
-    private lateinit var auth: FirebaseAuth
     private lateinit var markwon: Markwon
     private lateinit var sharedViewModel: SharedFarmViewModel
-    private var farmsListener: ListenerRegistration? = null
 
     private val client: OkHttpClient by lazy {
         val logging = HttpLoggingInterceptor().apply {
@@ -121,12 +126,12 @@ class AdvisoryFragment : Fragment() {
             .build()
     }
 
-    private var activeCall: Call? = null
+    private var activeCall: okhttp3.Call? = null
 
-    private val geminiApiKey: String get() = BuildConfig.GEMINI_API_KEY
+    private val groqApiKey: String get() = BuildConfig.GROQ_API_KEY
     private val weatherApiKey: String get() = BuildConfig.WEATHER_API_KEY
-    private val primaryModel = "gemini-2.0-flash"
-    private val fallbackModel = "gemini-2.5-flash-lite"
+    private val primaryModel = "llama-3.3-70b-versatile"
+    private val fallbackModel = "llama-3.1-8b-instant"
 
     private lateinit var viewModel: AdvisoryViewModel
 
@@ -160,8 +165,6 @@ class AdvisoryFragment : Fragment() {
         viewModel = ViewModelProvider(requireActivity())[AdvisoryViewModel::class.java]
         sharedViewModel = ViewModelProvider(requireActivity())[SharedFarmViewModel::class.java]
 
-        db = FirebaseFirestore.getInstance()
-        auth = FirebaseAuth.getInstance()
         markwon = Markwon.create(requireContext())
 
         taskListContainer = view.findViewById(R.id.taskListContainer)
@@ -177,8 +180,9 @@ class AdvisoryFragment : Fragment() {
         layoutPlanLoading = view.findViewById(R.id.layoutPlanLoading)
         tvAdvisorResponse = view.findViewById(R.id.tvAdvisorResponse)
         chatResponseCard = view.findViewById(R.id.chatResponseCard)
+        pbChatLoading = view.findViewById(R.id.pbChatLoading)
 
-        if (geminiApiKey.isBlank()) {
+        if (groqApiKey.isBlank()) {
             showError(getString(R.string.error_gemini_api_key_missing))
             return
         }
@@ -194,11 +198,18 @@ class AdvisoryFragment : Fragment() {
         }
     }
 
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+        if (!hidden && isAdded && !viewModel.isInitialized) {
+            // ViewModel was invalidated (e.g. crop changed in Profile) — re-fetch
+            fetchFarmsAndSetup()
+        }
+    }
+
     override fun onDestroyView() {
         super.onDestroyView()
         activeCall?.cancel()
         activeCall = null
-        farmsListener?.remove()
 
         taskListContainer = null
         tvCropName = null
@@ -213,6 +224,7 @@ class AdvisoryFragment : Fragment() {
         layoutPlanLoading = null
         tvAdvisorResponse = null
         chatResponseCard = null
+        pbChatLoading = null
     }
 
     private fun sendAdvisorQuery() {
@@ -224,64 +236,65 @@ class AdvisoryFragment : Fragment() {
     }
 
     private fun fetchFarmsAndSetup() {
-        val userId = auth.currentUser?.uid ?: return
-        farmsListener?.remove()
-        farmsListener = db.collection("users").document(userId)
-            .addSnapshotListener { document, error ->
-                if (error != null) {
-                    if (isAdded) showError(getString(R.string.error_load_failed))
-                    return@addSnapshotListener
-                }
+        val prefs = requireContext().getSharedPreferences("KrishiSession", Context.MODE_PRIVATE)
+        val uid = prefs.getLong("uid", -1)
+        if (uid == -1L) return
 
-                if (!isAdded || document == null || !document.exists()) return@addSnapshotListener
-
-                @Suppress("UNCHECKED_CAST")
-                val userFarms = document.get("farms") as? List<Map<String, Any>> ?: emptyList()
-
-                if (userFarms.isEmpty()) {
-                    showError(getString(R.string.error_no_farms))
-                    return@addSnapshotListener
-                }
-
-                val newFarms = mutableListOf<FarmContext>()
-                val oldFarmData = viewModel.farmData.toMap()
-                viewModel.farmData.clear()
-
-                userFarms.forEach { farm ->
-                    val name = farm["name"] as? String ?: getString(R.string.unnamed_farm)
-                    val crop = farm["currentCrop"] as? String ?: getString(R.string.unknown_crop)
-                    val location = farm["location"] as? String ?: ""
-                    val soilN = (farm["soilN"] as? Long)?.toInt() ?: 0
-                    val soilP = (farm["soilP"] as? Long)?.toInt() ?: 0
-                    val soilK = (farm["soilK"] as? Long)?.toInt() ?: 0
-                    val progress = (farm["progress"] as? Long)?.toInt() ?: 0
-
-                    val existing = oldFarmData[name]
-                    val ctx = if (existing != null && existing.crop == crop) {
-                        existing
-                    } else {
-                        FarmContext(name, location, crop, soilN, soilP, soilK, getEmptyPlan(crop))
+        RetrofitClient.api.getUserFarms(uid)
+            .enqueue(object : Callback<List<FarmResponse>> {
+                override fun onResponse(call: Call<List<FarmResponse>>, response: Response<List<FarmResponse>>) {
+                    if (!isAdded) return
+                    val userFarms = response.body()
+                    if (!response.isSuccessful || userFarms == null || userFarms.isEmpty()) {
+                        showError(getString(R.string.error_no_farms))
+                        return
                     }
-                    ctx.plan.currentProgress = progress
-                    newFarms.add(ctx)
-                    viewModel.farmData[name] = ctx
-                }
 
-                viewModel.farms.clear()
-                viewModel.farms.addAll(newFarms)
+                    val newFarms = mutableListOf<FarmContext>()
+                    val oldFarmData = viewModel.farmData.toMap()
+                    viewModel.farmData.clear()
 
-                if (viewModel.selectedFarmIndex == -1 || viewModel.selectedFarmIndex >= viewModel.farms.size) {
-                    val savedIndex = viewModel.farms.indexOfFirst { it.name == viewModel.currentFarm }
-                    viewModel.selectedFarmIndex = if (savedIndex != -1) savedIndex else 0
-                }
-                viewModel.isInitialized = true
+                    userFarms.forEach { farm ->
+                        val name = farm.name
+                        val crop = farm.currentCrop
+                        val location = farm.location
+                        val soilN = farm.soilN.toInt()
+                        val soilP = farm.soilP.toInt()
+                        val soilK = farm.soilK.toInt()
+                        val progress = farm.progress
+                        val farmId = farm.id
+                        val size = farm.size
 
-                activity?.runOnUiThread {
-                    if (!isAdded) return@runOnUiThread
+                        val existing = oldFarmData[name]
+                        val ctx = if (existing != null && existing.crop == crop) {
+                            existing
+                        } else {
+                            FarmContext(farmId, name, location, crop, soilN, soilP, soilK, getEmptyPlan(crop), size = size)
+                        }
+                        ctx.plan.currentProgress = progress
+                        // If backend already reports 100%, mark history as saved to prevent duplicates
+                        if (progress >= 100) ctx.historySaved = true
+                        newFarms.add(ctx)
+                        viewModel.farmData[name] = ctx
+                    }
+
+                    viewModel.farms.clear()
+                    viewModel.farms.addAll(newFarms)
+
+                    if (viewModel.selectedFarmIndex == -1 || viewModel.selectedFarmIndex >= viewModel.farms.size) {
+                        val savedIndex = viewModel.farms.indexOfFirst { it.name == viewModel.currentFarm }
+                        viewModel.selectedFarmIndex = if (savedIndex != -1) savedIndex else 0
+                    }
+                    viewModel.isInitialized = true
+
                     setupFarmSelector()
                     loadFarmByIndex(viewModel.selectedFarmIndex)
                 }
-            }
+
+                override fun onFailure(call: Call<List<FarmResponse>>, t: Throwable) {
+                    if (isAdded) showError(getString(R.string.error_load_failed))
+                }
+            })
     }
 
     private fun loadFarmByIndex(index: Int) {
@@ -291,10 +304,16 @@ class AdvisoryFragment : Fragment() {
         viewModel.currentFarm = ctx.name
         tvCropName?.text = ctx.crop
 
+        // Reset plan only if the crop has actually changed
         if (ctx.plan.cropName.lowercase() != ctx.crop.lowercase()) {
             ctx.isPlanReady = false
+            ctx.isGenerating = false
             ctx.plan = getEmptyPlan(ctx.crop)
             ctx.chatHistory.clear()
+            ctx.startDate = null
+            ctx.historySaved = false
+            // Clear saved task state for this farm since crop changed
+            clearSavedTasks(ctx.id)
         }
 
         if (ctx.chatHistory.isEmpty()) {
@@ -307,14 +326,20 @@ class AdvisoryFragment : Fragment() {
 
         when {
             ctx.isPlanReady -> {
+                // Plan already loaded — just restore task states and show UI
+                restoreTaskCompletionFromPrefs(ctx)
                 showLoading(false)
                 updateUI(ctx.plan)
             }
             ctx.isGenerating -> showLoading(true)
             else -> {
+                // First time for this farm — generate plan
                 activeCall?.cancel()
                 showLoading(true)
                 ctx.isGenerating = true
+                if (ctx.startDate == null) {
+                    ctx.startDate = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()).format(Date())
+                }
                 fetchWeatherAndGeneratePlan(ctx)
             }
         }
@@ -376,22 +401,18 @@ class AdvisoryFragment : Fragment() {
             }
         """.trimIndent()
 
-        val contentsArray = JSONArray().apply {
+        val messagesArray = JSONArray().apply {
             put(JSONObject().apply {
-                put("role", "user")
-                put("parts", JSONArray().put(JSONObject().put("text", "You are a professional agricultural JSON data generator. Answer in $langName.")))
-            })
-            put(JSONObject().apply {
-                put("role", "model")
-                put("parts", JSONArray().put(JSONObject().put("text", "Understood.")))
+                put("role", "system")
+                put("content", "You are a professional agricultural JSON data generator. Answer in $langName.")
             })
             put(JSONObject().apply {
                 put("role", "user")
-                put("parts", JSONArray().put(JSONObject().put("text", prompt)))
+                put("content", prompt)
             })
         }
 
-        askGeminiWithContents(contentsArray, lowTemp = true, useFallback = useFallback,
+        askGroqWithMessages(messagesArray, lowTemp = true, useFallback = useFallback,
             on429 = {
                 activity?.runOnUiThread {
                     if (!useFallback) generateInitialAIPlan(ctx, true)
@@ -436,7 +457,10 @@ class AdvisoryFragment : Fragment() {
             ctx.plan = AdvisoryPlan(ctx.crop, tasks.size, planJson.optString("expectedYield", "N/A"), savedProgress, planJson.optString("phase", "Active"), tasks)
             ctx.isPlanReady = true
             ctx.isGenerating = false
-            if (savedProgress > 0) restoreTaskCompletion(ctx.plan, savedProgress)
+            // Restore from SharedPreferences (ID-based, survives app restarts)
+            restoreTaskCompletionFromPrefs(ctx)
+            // Recalculate progress based on actual restored state
+            recalculateAndSyncProgress(ctx.plan)
             if (ctx.name == viewModel.currentFarm) {
                 showLoading(false)
                 updateUI(ctx.plan)
@@ -469,34 +493,40 @@ class AdvisoryFragment : Fragment() {
             ctx.chatHistory.add("user" to query)
             renderHistoryToUI(ctx)
         }
-        val contentsArray = JSONArray().apply {
+        val messagesArray = JSONArray().apply {
             put(JSONObject().apply {
-                put("role", "user")
-                put("parts", JSONArray().put(JSONObject().put("text", systemContextAdvisory)))
-            })
-            put(JSONObject().apply {
-                put("role", "model")
-                put("parts", JSONArray().put(JSONObject().put("text", "Understood.")))
+                put("role", "system")
+                put("content", systemContextAdvisory)
             })
             ctx.chatHistory.forEach { (r, c) ->
+                val groqRole = if (r == "model") "assistant" else r
                 put(JSONObject().apply {
-                    put("role", r)
-                    put("parts", JSONArray().put(JSONObject().put("text", c)))
+                    put("role", groqRole)
+                    put("content", c)
                 })
             }
             if (!showUserMessage) {
                 put(JSONObject().apply {
                     put("role", "user")
-                    put("parts", JSONArray().put(JSONObject().put("text", query)))
+                    put("content", query)
                 })
             }
         }
 
-        askGeminiWithContents(contentsArray, lowTemp = false, useFallback = useFallback,
-            on429 = { activity?.runOnUiThread { if (!useFallback) askAdvisor(query, showUserMessage, true) } },
-            onError = { code, msg -> activity?.runOnUiThread { appendSystemMessage("Error $code") } },
+        activity?.runOnUiThread {
+            pbChatLoading?.visibility = View.VISIBLE
+            chatResponseCard?.visibility = View.VISIBLE
+            view?.findViewById<NestedScrollView>(R.id.scrollViewAdvisory)?.post {
+                view?.findViewById<NestedScrollView>(R.id.scrollViewAdvisory)?.fullScroll(View.FOCUS_DOWN)
+            }
+        }
+
+        askGroqWithMessages(messagesArray, lowTemp = false, useFallback = useFallback,
+            on429 = { activity?.runOnUiThread { pbChatLoading?.visibility = View.GONE; if (!useFallback) askAdvisor(query, showUserMessage, true) } },
+            onError = { code, msg -> activity?.runOnUiThread { pbChatLoading?.visibility = View.GONE; appendSystemMessage("Error $code") } },
             onResult = { text ->
                 activity?.runOnUiThread {
+                    pbChatLoading?.visibility = View.GONE
                     if (!showUserMessage) ctx.chatHistory.add("user" to query)
                     ctx.chatHistory.add("model" to text)
                     renderHistoryToUI(ctx)
@@ -512,11 +542,12 @@ class AdvisoryFragment : Fragment() {
         }
         tvAdvisorResponse?.let {
             markwon.setMarkdown(it, historyMarkdown)
-            it.visibility = View.VISIBLE
+            it.visibility = if (historyMarkdown.isNotBlank()) View.VISIBLE else View.GONE
         }
-        chatResponseCard?.visibility = if (ctx.chatHistory.isNotEmpty()) View.VISIBLE else View.GONE
-        view?.findViewById<ScrollView>(R.id.scrollViewAdvisory)?.post {
-            view?.findViewById<ScrollView>(R.id.scrollViewAdvisory)?.fullScroll(View.FOCUS_DOWN)
+        val isChatActive = ctx.chatHistory.isNotEmpty() || pbChatLoading?.visibility == View.VISIBLE
+        chatResponseCard?.visibility = if (isChatActive) View.VISIBLE else View.GONE
+        view?.findViewById<NestedScrollView>(R.id.scrollViewAdvisory)?.post {
+            view?.findViewById<NestedScrollView>(R.id.scrollViewAdvisory)?.fullScroll(View.FOCUS_DOWN)
         }
     }
 
@@ -529,37 +560,53 @@ class AdvisoryFragment : Fragment() {
             it.visibility = View.VISIBLE
         }
         chatResponseCard?.visibility = View.VISIBLE
+        pbChatLoading?.visibility = View.GONE
     }
 
-    private fun askGeminiWithContents(contents: JSONArray, lowTemp: Boolean, useFallback: Boolean, on429: () -> Unit, onError: (Int, String?) -> Unit, onResult: (String) -> Unit) {
-        if (geminiApiKey.isBlank()) return
+    private fun askGroqWithMessages(messages: JSONArray, lowTemp: Boolean, useFallback: Boolean, on429: () -> Unit, onError: (Int, String?) -> Unit, onResult: (String) -> Unit) {
+        if (groqApiKey.isBlank()) return
         val model = if (useFallback) fallbackModel else primaryModel
-        val url = "https://generativelanguage.googleapis.com/v1/models/$model:generateContent?key=$geminiApiKey"
+        val url = "https://api.groq.com/openai/v1/chat/completions"
         val requestJson = JSONObject().apply {
-            put("contents", contents)
-            put("generationConfig", JSONObject().apply {
-                put("maxOutputTokens", 2048)
-                put("temperature", if (lowTemp) 0.1 else 0.7)
-            })
+            put("model", model)
+            put("messages", messages)
+            put("max_tokens", 2048)
+            put("temperature", if (lowTemp) 0.1 else 0.7)
         }
         val requestBody = requestJson.toString().toRequestBody("application/json; charset=utf-8".toMediaType())
-        val request = Request.Builder().url(url).addHeader("Content-Type", "application/json").post(requestBody).build()
-        val call = client.newCall(request)
+        val request = Request.Builder()
+            .url(url)
+            .addHeader("Content-Type", "application/json")
+            .addHeader("Authorization", "Bearer $groqApiKey")
+            .post(requestBody)
+            .build()
+        val call: okhttp3.Call = client.newCall(request)
         activeCall = call
-        call.enqueue(object : Callback {
-            override fun onFailure(call: Call, e: IOException) { if (call.isCanceled()) return; activity?.runOnUiThread { onError(-1, e.message) } }
-            override fun onResponse(call: Call, response: Response) {
+        call.enqueue(object : okhttp3.Callback {
+            override fun onFailure(call: okhttp3.Call, e: IOException) { if (call.isCanceled()) return; activity?.runOnUiThread { onError(-1, e.message) } }
+            override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
                 if (call.isCanceled()) return
                 val body = response.body?.string()
                 when {
                     response.isSuccessful && body != null -> {
                         try {
-                            val text = JSONObject(body).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text").trim()
+                            val text = JSONObject(body)
+                                .getJSONArray("choices")
+                                .getJSONObject(0)
+                                .getJSONObject("message")
+                                .getString("content")
+                                .trim()
                             onResult(text)
-                        } catch (e: Exception) { activity?.runOnUiThread { onError(200, "Parse Error") } }
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Parse error: ${e.message}, body: $body")
+                            activity?.runOnUiThread { onError(200, "Parse Error") }
+                        }
                     }
                     response.code == 429 -> on429()
-                    else -> activity?.runOnUiThread { onError(response.code, "HTTP Error") }
+                    else -> {
+                        Log.e(TAG, "HTTP ${response.code}: $body")
+                        activity?.runOnUiThread { onError(response.code, "HTTP Error") }
+                    }
                 }
             }
         })
@@ -586,6 +633,8 @@ class AdvisoryFragment : Fragment() {
             cb.isChecked = task.isCompleted
             cb.setOnCheckedChangeListener { _, isChecked ->
                 task.isCompleted = isChecked
+                val ctx = viewModel.farms.getOrNull(viewModel.selectedFarmIndex)
+                if (ctx != null) saveCompletedTasks(ctx)
                 recalculateAndSyncProgress(plan)
                 updateUI(plan)
             }
@@ -596,8 +645,16 @@ class AdvisoryFragment : Fragment() {
                 visibility = if (!task.note.isNullOrBlank()) View.VISIBLE else View.GONE
                 text = getString(R.string.label_tip, task.note ?: "")
             }
-            v.findViewById<Button>(R.id.btnReadMore).setOnClickListener { askAdvisor("Provide direct agricultural instructions for: ${task.title}. Skip greetings.", false) }
-            v.findViewById<Button>(R.id.btnAlternative).setOnClickListener { askAdvisor("Suggest a direct agricultural alternative for: ${task.title}. Skip greetings.", false) }
+            v.findViewById<Button>(R.id.btnReadMore).setOnClickListener {
+                val d = "Provide a deep-dive technical guide and detailed instructions for the task: '${task.title}' in the context of growing ${plan.cropName} at ${plan.currentPhase} phase. Focus on best practices and precision."
+                askAdvisor(d, false)
+                scrollToChat()
+            }
+            v.findViewById<Button>(R.id.btnAlternative).setOnClickListener {
+                val d = "The user is looking for an alternative way to perform: '${task.title}'. Based on the crop (${plan.cropName}) and NPK context, suggest a direct, actionable alternative agricultural method or material. Skip greetings."
+                askAdvisor(d, false)
+                scrollToChat()
+            }
             v.alpha = if (task.isCompleted) 0.6f else 1.0f
             taskListContainer?.addView(v)
         }
@@ -613,6 +670,12 @@ class AdvisoryFragment : Fragment() {
                 setBackgroundResource(if (task.isCompleted) R.drawable.analyze_button_bg else android.R.color.darker_gray)
                 alpha = if (task.isCompleted) 1.0f else 0.3f
             })
+        }
+    }
+
+    private fun scrollToChat() {
+        view?.findViewById<NestedScrollView>(R.id.scrollViewAdvisory)?.post {
+            view?.findViewById<NestedScrollView>(R.id.scrollViewAdvisory)?.fullScroll(View.FOCUS_DOWN)
         }
     }
 
@@ -634,6 +697,42 @@ class AdvisoryFragment : Fragment() {
         }
     }
 
+    // ── Task Persistence via SharedPreferences ────────────────────────────────
+
+    private fun taskPrefsKey(farmId: Long) = "advisory_tasks_$farmId"
+
+    /** Save the set of completed task IDs for a farm to SharedPreferences. */
+    private fun saveCompletedTasks(ctx: FarmContext) {
+        if (!isAdded) return
+        val completedIds = ctx.plan.tasks.filter { it.isCompleted }.map { it.id }.toSet()
+        requireContext()
+            .getSharedPreferences("AdvisoryTasks", Context.MODE_PRIVATE)
+            .edit()
+            .putStringSet(taskPrefsKey(ctx.id), completedIds.map { it.toString() }.toSet())
+            .apply()
+    }
+
+    /** Restore completed tasks from SharedPreferences into the plan's task list. */
+    private fun restoreTaskCompletionFromPrefs(ctx: FarmContext) {
+        if (!isAdded) return
+        val savedIds = requireContext()
+            .getSharedPreferences("AdvisoryTasks", Context.MODE_PRIVATE)
+            .getStringSet(taskPrefsKey(ctx.id), emptySet()) ?: emptySet()
+        ctx.plan.tasks.forEach { task ->
+            task.isCompleted = task.id.toString() in savedIds
+        }
+    }
+
+    /** Clear saved task state for a farm (called when crop changes). */
+    private fun clearSavedTasks(farmId: Long) {
+        if (!isAdded) return
+        requireContext()
+            .getSharedPreferences("AdvisoryTasks", Context.MODE_PRIVATE)
+            .edit()
+            .remove(taskPrefsKey(farmId))
+            .apply()
+    }
+
     private fun restoreTaskCompletion(plan: AdvisoryPlan, progress: Int) {
         val total = plan.tasks.sumOf { it.weight }.toFloat()
         var current = 0f
@@ -650,17 +749,89 @@ class AdvisoryFragment : Fragment() {
         val total = plan.tasks.sumOf { it.weight }
         val done = plan.tasks.filter { it.isCompleted }.sumOf { it.weight }
         plan.currentProgress = if (total > 0) ((done.toFloat() / total) * 100).toInt() else 0
-        val userId = auth.currentUser?.uid ?: return
+        
         val farm = viewModel.farms.getOrNull(viewModel.selectedFarmIndex) ?: return
-        db.collection("users").document(userId).get().addOnSuccessListener { doc ->
-            @Suppress("UNCHECKED_CAST")
-            val farms = (doc.get("farms") as? List<Map<String, Any>>)?.map { it.toMutableMap() }?.toMutableList() ?: return@addOnSuccessListener
-            val i = farms.indexOfFirst { it["name"] == farm.name }
-            if (i != -1) {
-                farms[i]["progress"] = plan.currentProgress.toLong()
-                db.collection("users").document(userId).update("farms", farms)
+
+        Log.d(TAG, "Progress: ${plan.currentProgress}% for ${farm.crop} (done=$done, total=$total, historySaved=${farm.historySaved})")
+
+        // Sync progress to backend (fire and forget)
+        RetrofitClient.api.updateFarm(
+            farm.id,
+            FarmUpdateRequest(
+                name = farm.name,
+                size = farm.size,
+                location = farm.location,
+                currentCrop = farm.crop,
+                soilN = farm.soilN.toDouble(),
+                soilP = farm.soilP.toDouble(),
+                soilK = farm.soilK.toDouble(),
+                progress = plan.currentProgress
+            )
+        ).enqueue(object : Callback<String> {
+            override fun onResponse(call: Call<String>, response: Response<String>) {
+                Log.d(TAG, "updateFarm response: ${response.code()}")
             }
+            override fun onFailure(call: Call<String>, t: Throwable) {
+                Log.e(TAG, "updateFarm failed", t)
+            }
+        })
+
+        // Save to farm history DIRECTLY when 100% — not inside callback
+        if (plan.currentProgress == 100 && !farm.historySaved) {
+            farm.historySaved = true
+            saveToFarmHistory(farm, plan)
         }
+    }
+
+    private fun saveToFarmHistory(farm: FarmContext, plan: AdvisoryPlan) {
+        if (!isAdded) {
+            Log.w(TAG, "saveToFarmHistory: Fragment not added")
+            return
+        }
+        val prefs = requireContext().getSharedPreferences("KrishiSession", Context.MODE_PRIVATE)
+        val uid = prefs.getLong("uid", -1)
+        if (uid == -1L) {
+            Log.w(TAG, "saveToFarmHistory: No uid")
+            return
+        }
+
+        val completedDate = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()).format(Date())
+        val dateRange = if (farm.startDate != null) "${farm.startDate} - $completedDate" else completedDate
+
+        Log.d(TAG, "Saving farm history: farm=${farm.name}, crop=${plan.cropName}, dates=$dateRange, uid=$uid")
+
+        val historyItem = FarmHistoryItem(
+            farmName = farm.name,
+            cropName = plan.cropName,
+            estimatedYield = plan.expectedYield,
+            completedDate = dateRange,
+            farmSize = farm.size
+        )
+
+        RetrofitClient.api.addFarmHistory(uid, historyItem).enqueue(object : Callback<String> {
+            override fun onResponse(call: Call<String>, response: Response<String>) {
+                activity?.runOnUiThread {
+                    if (!isAdded) return@runOnUiThread
+                    if (response.isSuccessful) {
+                        Log.d(TAG, "✅ Farm history saved: ${response.body()}")
+                        Toast.makeText(requireContext(), "🎉 Advisory complete! Saved to Farm History.", Toast.LENGTH_LONG).show()
+                    } else {
+                        val err = response.errorBody()?.string()
+                        Log.e(TAG, "❌ Farm history failed: HTTP ${response.code()}, $err")
+                        Toast.makeText(requireContext(), "Failed to save history: ${response.code()}", Toast.LENGTH_LONG).show()
+                        farm.historySaved = false
+                    }
+                }
+            }
+            override fun onFailure(call: Call<String>, t: Throwable) {
+                Log.e(TAG, "❌ Farm history network error", t)
+                activity?.runOnUiThread {
+                    if (!isAdded) return@runOnUiThread
+                    Toast.makeText(requireContext(), "Network error saving history: ${t.message}", Toast.LENGTH_LONG).show()
+                    farm.historySaved = false
+                }
+            }
+        })
     }
 
     companion object {

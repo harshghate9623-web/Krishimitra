@@ -1,0 +1,18 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="512dp"
+    android:height="512dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <!-- Background Circle (Green for Farm) -->
+    <path
+        android:fillColor="#4CAF50"
+        android:pathData="M256,256m-256,0a256,256 0,1 1,512 0a256,256 0,1 1,-512 0" />
+
+    <!-- Tractor/Farm House Icon (White) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M384,256h-32v-64h-192v64h-32c-17.6,0 -32,14.4 -32,32v96c0,17.6 14.4,32 32,32h256c17.6,0 32,-14.4 32,-32v-96c0,-17.6 -14.4,-32 -32,-32zM128,384c-17.6,0 -32,-14.4 -32,-32s14.4,-32 32,-32s32,14.4 32,32s-14.4,32 -32,32zM384,384c-17.6,0 -32,-14.4 -32,-32s14.4,-32 32,-32s32,14.4 32,32s-14.4,32 -32,32z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M256,128l-128,96v32h256v-32z" />
+</vector>

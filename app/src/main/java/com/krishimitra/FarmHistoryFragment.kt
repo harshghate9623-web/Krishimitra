@@ -8,14 +8,17 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
+import android.widget.ImageView
+import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.Query
+import retrofit2.Call
+import retrofit2.Callback
+import retrofit2.Response
+import android.content.Context
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -33,11 +36,12 @@ import java.util.*
  * @property farmSize Size of the farm (e.g., "5 acres")
  */
 data class FarmHistoryItem(
-    val farmName: String,
-    val cropName: String,
-    val estimatedYield: String,
-    val completedDate: String,
-    val farmSize: String
+    val id: Long = 0,
+    val farmName: String = "",
+    val cropName: String = "",
+    val estimatedYield: String = "",
+    val completedDate: String = "",
+    val farmSize: String = ""
 )
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -61,10 +65,6 @@ data class FarmHistoryItem(
  * - Adapter reference cleared
  */
 class FarmHistoryFragment : Fragment() {
-
-    // ── Dependencies ──────────────────────────────────────────────────────────
-    private val db: FirebaseFirestore by lazy { FirebaseFirestore.getInstance() }
-    private val auth: FirebaseAuth by lazy { FirebaseAuth.getInstance() }
 
     // ── Nullable view refs — nulled in onDestroyView ──────────────────────────
     private var recyclerView: RecyclerView? = null
@@ -100,7 +100,9 @@ class FarmHistoryFragment : Fragment() {
          * ✅ Adapter created once in onViewCreated.
          * Data updates via submitList() — no adapter recreation.
          */
-        adapter = FarmHistoryAdapter()
+        adapter = FarmHistoryAdapter { item ->
+            confirmAndDeleteFarmHistory(item)
+        }
 
         recyclerView?.apply {
             layoutManager = LinearLayoutManager(requireContext())
@@ -111,6 +113,13 @@ class FarmHistoryFragment : Fragment() {
         fetchFarmHistory()
 
         Log.d(TAG, "FarmHistoryFragment initialized")
+    }
+
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+        if (!hidden && isAdded) {
+            fetchFarmHistory()
+        }
     }
 
     override fun onDestroyView() {
@@ -142,48 +151,31 @@ class FarmHistoryFragment : Fragment() {
      *   - farmSize: String
      */
     private fun fetchFarmHistory() {
-        val userId = auth.currentUser?.uid ?: return
+        val prefs = requireContext().getSharedPreferences("KrishiSession", Context.MODE_PRIVATE)
+        val userId = prefs.getLong("uid", -1)
+        if (userId == -1L) return
+
         Log.d(TAG, "Fetching farm history for user: $userId")
 
         progressBar?.visibility = View.VISIBLE
         emptyState?.visibility = View.GONE
         recyclerView?.visibility = View.GONE
 
-        db.collection("users")
-            .document(userId)
-            .collection("farm_history")
-            .orderBy("timestamp", Query.Direction.DESCENDING)
-            .get()
-            .addOnSuccessListener { result ->
-                if (!isAdded) return@addOnSuccessListener
-
+        RetrofitClient.api.getFarmHistory(userId).enqueue(object : Callback<List<FarmHistoryItem>> {
+            override fun onResponse(
+                call: Call<List<FarmHistoryItem>>,
+                response: Response<List<FarmHistoryItem>>
+            ) {
+                if (!isAdded) return
                 progressBar?.visibility = View.GONE
 
-                // ── Parse Firestore documents to FarmHistoryItem ───────────────
-                val historyList = result.mapNotNull { doc ->
-                    try {
-                        FarmHistoryItem(
-                            farmName = doc.getString("farmName") ?: "Unknown",
-                            cropName = doc.getString("cropName") ?: "Unknown",
-                            estimatedYield = doc.getString("estimatedYield") ?: "Calculating...",
-                            // ✅ Safe Firestore timestamp conversion with fallback
-                            completedDate = doc.getTimestamp("timestamp")?.toDate()?.let {
-                                try {
-                                    SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(it)
-                                } catch (e: Exception) {
-                                    Log.w(TAG, "Date format error: ${e.message}")
-                                    "Unknown"
-                                }
-                            } ?: "Unknown",
-                            farmSize = doc.getString("farmSize") ?: "--"
-                        )
-                    } catch (e: Exception) {
-                        Log.w(TAG, "Error parsing farm history item: ${e.message}")
-                        null  // Skip malformed items
-                    }
+                val historyList = response.body() ?: emptyList()
+
+                Log.d(TAG, "Farm history response: code=${response.code()}, items=${historyList.size}")
+                if (!response.isSuccessful) {
+                    Log.e(TAG, "Error body: ${response.errorBody()?.string()}")
                 }
 
-                // ── Update UI ────────────────────────────────────────────────
                 if (historyList.isEmpty()) {
                     emptyState?.visibility = View.VISIBLE
                     recyclerView?.visibility = View.GONE
@@ -195,16 +187,53 @@ class FarmHistoryFragment : Fragment() {
                     Log.d(TAG, "Farm history loaded: ${historyList.size} items")
                 }
             }
-            .addOnFailureListener { exception ->
-                if (!isAdded) return@addOnFailureListener
 
+            override fun onFailure(call: Call<List<FarmHistoryItem>>, t: Throwable) {
+                if (!isAdded) return
                 progressBar?.visibility = View.GONE
-                Log.e(TAG, "Error fetching farm history: ${exception.message}", exception)
-
-                // ✅ Show error state (optional — could show error toast here)
+                Log.e(TAG, "Error fetching farm history", t)
                 emptyState?.visibility = View.VISIBLE
                 recyclerView?.visibility = View.GONE
             }
+        })
+    }
+
+    private fun confirmAndDeleteFarmHistory(item: FarmHistoryItem) {
+        if (!isAdded) return
+        androidx.appcompat.app.AlertDialog.Builder(requireContext())
+            .setTitle("Delete Record")
+            .setMessage("Are you sure you want to delete the farm history for ${item.farmName}?")
+            .setPositiveButton("Delete") { _, _ -> deleteFarmHistory(item) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun deleteFarmHistory(item: FarmHistoryItem) {
+        if (!isAdded) return
+        val id = item.id
+        if (id == 0L) {
+            Toast.makeText(requireContext(), "Cannot delete locally generated record.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        RetrofitClient.api.deleteFarmHistory(id).enqueue(object : Callback<String> {
+            override fun onResponse(call: Call<String>, response: Response<String>) {
+                if (isAdded) {
+                    if (response.isSuccessful) {
+                        Toast.makeText(requireContext(), "Record deleted successfully", Toast.LENGTH_SHORT).show()
+                        fetchFarmHistory()
+                    } else {
+                        Toast.makeText(requireContext(), "Failed to delete record", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+
+            override fun onFailure(call: Call<String>, t: Throwable) {
+                if (isAdded) {
+                    Toast.makeText(requireContext(), "Network error", Toast.LENGTH_SHORT).show()
+                }
+            }
+        })
     }
 }
 
@@ -221,8 +250,9 @@ class FarmHistoryFragment : Fragment() {
  * - All view references private
  * - Safe null handling
  */
-class FarmHistoryAdapter :
-    ListAdapter<FarmHistoryItem, FarmHistoryAdapter.ViewHolder>(DIFF_CALLBACK) {
+class FarmHistoryAdapter(
+    private val onDeleteClick: (FarmHistoryItem) -> Unit
+) : ListAdapter<FarmHistoryItem, FarmHistoryAdapter.ViewHolder>(DIFF_CALLBACK) {
 
     companion object {
         /**
@@ -238,9 +268,7 @@ class FarmHistoryAdapter :
                 old: FarmHistoryItem,
                 new: FarmHistoryItem
             ): Boolean =
-                old.farmName == new.farmName &&
-                        old.cropName == new.cropName &&
-                        old.completedDate == new.completedDate
+                old.id == new.id
 
             /**
              * Contents are the same if all fields match.
@@ -270,6 +298,7 @@ class FarmHistoryAdapter :
         private val tvYield: TextView = view.findViewById(R.id.tvHistoryYield)
         private val tvDate: TextView = view.findViewById(R.id.tvHistoryDate)
         private val tvSize: TextView = view.findViewById(R.id.tvHistorySize)
+        private val btnDelete: ImageView = view.findViewById(R.id.btnDeleteHistory)
 
         /**
          * Bind a FarmHistoryItem to this ViewHolder.
@@ -277,12 +306,17 @@ class FarmHistoryAdapter :
          * @param item Farm history record
          */
         fun bind(item: FarmHistoryItem) {
+            val context = itemView.context
             tvFarm.text = item.farmName
             tvCrop.text = item.cropName
-            // ✅ Safe formatting with fallback
-            tvYield.text = "Yield: ${item.estimatedYield.ifBlank { "N/A" }}"
+            // ✅ Modern localized formatting
+            tvYield.text = context.getString(R.string.yield_label, item.estimatedYield.ifBlank { "N/A" })
             tvDate.text = item.completedDate
-            tvSize.text = "Size: ${item.farmSize.ifBlank { "N/A" }}"
+            tvSize.text = context.getString(R.string.size_label, item.farmSize.ifBlank { "N/A" })
+
+            btnDelete.setOnClickListener {
+                onDeleteClick(item)
+            }
         }
     }
 

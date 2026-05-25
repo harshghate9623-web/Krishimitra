@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Night/dark: darker highlight for selected state -->
+    <item android:state_checked="true" android:color="#2A4A2A" />
+    <!-- Default: transparent -->
+    <item android:color="@android:color/transparent" />
+</selector>

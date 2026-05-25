@@ -98,6 +98,7 @@
     <string name="scheme_eligibility_label">Eligibility: %1$s</string>
     <string name="hello_blank_fragment">Hello blank fragment</string>
     <string name="progress_percent_format">%1$d%%</string>
+    <string name="hello">Hello</string>
 
     <!-- ===================================================
          ADVISORY & AI ASK FRAGMENT STRINGS
@@ -192,6 +193,10 @@
     <string name="label_price_unit">₹%1$s / Quintal</string>
     <string name="trend_up_desc">Price trending up</string>
     <string name="trend_down_desc">Price trending down</string>
+    <string name="market_sub_your_crop">Your Current Crop</string>
+    <string name="market_sub_all_crops">All Crops</string>
+    <string name="search_crop_hint">Search crop name…</string>
+    <string name="no_current_crop">No current crop set. Please select a farm with a crop first.</string>
 
     <!-- ===================================================
          PROFILE FRAGMENT STRINGS
@@ -299,5 +304,38 @@
     <string name="login_prompt">Already have an account? Login</string>
     <string name="toast_reset_email_sent">Password reset email sent to %1$s. Check your inbox.</string>
     <string name="toast_account_created">Account created successfully! Welcome to KrishiMitra.</string>
+
+    <!-- ===================================================
+         UI REDESIGN ADDITIONAL STRINGS
+         =================================================== -->
+    <string name="weather_analytics_title">Weather Analytics</string>
+    <string name="weather_analytics_subtitle">Real-time environmental insights</string>
+    <string name="label_wind_caps">WIND</string>
+    <string name="label_humidity_caps">HUMIDITY</string>
+    <string name="temp_trend_subtitle_hourly">Hourly variations for today</string>
+    <string name="precipitation_label">Precipitation</string>
+    <string name="rain_prob_subtitle">Weekly forecast for rain probability</string>
+    <string name="smart_advisory_title">Smart Advisory</string>
+    <string name="explore_guidance_btn">Explore Guidance</string>
+
+    <string name="active_plan_label">Active Plan</string>
+    <string name="next_steps_title">Next Steps</string>
+    <string name="advisor_insight_title">ADVISOR INSIGHT</string>
+    <string name="tailoring_advisory">Tailoring your advisory...</string>
+
+    <string name="leaf_analysis_title">Leaf Analysis</string>
+    <string name="ai_disease_detection_subtitle">AI-powered disease detection</string>
+    <string name="analyze_image_prompt">Capture or upload leaf image</string>
+    <string name="perform_analysis_btn">Perform Analysis</string>
+    <string name="diagnosis_report_title">Diagnosis Report</string>
+    <string name="analysis_placeholder">Analysis report will appear here</string>
+
+    <string name="profile_manage_subtitle">Manage your account and farms</string>
+    <string name="btn_add_farm">+ Add Farm</string>
+
+    <string name="yield_label">Yield: %1$s</string>
+    <string name="size_label">Size: %1$s</string>
+    <string name="search_hint">Search here...</string>
+    <string name="growth_label">Growth</string>
 
 </resources>

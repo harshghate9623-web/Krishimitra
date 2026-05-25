@@ -1,0 +1,67 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="512dp"
+    android:height="512dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+
+    <!-- Background paper (blueish) -->
+    <path
+        android:fillColor="#B7C9E2"
+        android:pathData="M472,64h-368c-13.25,0 -24,10.75 -24,24v368c0,13.25 10.75,24 24,24h368c13.25,0 24,-10.75 24,-24v-368c0,-13.25 -10.75,-24 -24,-24z" />
+
+    <!-- Shadow for front paper -->
+    <path
+        android:fillColor="#000000"
+        android:fillAlpha="0.1"
+        android:pathData="M440,128h-368c-13.25,0 -24,10.75 -24,24v320c0,13.25 10.75,24 24,24h368c13.25,0 24,-10.75 24,-24v-320c0,-13.25 -10.75,-24 -24,-24z" />
+
+    <!-- Front paper (white/light) -->
+    <path
+        android:fillColor="#E3E9F0"
+        android:pathData="M416,144h-368c-13.25,0 -24,10.75 -24,24v312c0,13.25 10.75,24 24,24h368c13.25,0 24,-10.75 24,-24v-312c0,-13.25 -10.75,-24 -24,-24z" />
+
+    <!-- Black Border for front paper -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M416,144c17.67,0 32,14.33 32,32v304c0,17.67 -14.33,32 -32,32h-368c-17.67,0 -32,-14.33 -32,-32v-304c0,-17.67 14.33,-32 32,-32h368M416,160h-368c-8.84,0 -16,7.16 -16,16v304c0,8.84 7.16,16 16,16h368c8.84,0 16,-7.16 16,-16v-304c0,-8.84 -7.16,-16 -16,-16z" />
+
+    <!-- Yellow NEWS header -->
+    <path
+        android:fillColor="#FFEB8D"
+        android:pathData="M416,192h-368v112h368z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M416,192v112h-368v-112h368M416,176h-368c-8.84,0 -16,7.16 -16,16v112c0,8.84 7.16,16 16,16h368c8.84,0 16,-7.16 16,-16v-112c0,-8.84 -7.16,-16 -16,-16z" />
+
+    <!-- NEWS Text (stylized) -->
+    <!-- N -->
+    <path android:fillColor="#000000" android:pathData="M80,216h16v64h-16z" />
+    <path android:fillColor="#000000" android:pathData="M112,216h16v64h-16z" />
+    <path android:fillColor="#000000" android:pathData="M80,216l48,64h-16l-32,-42.67z" />
+    <!-- E -->
+    <path android:fillColor="#000000" android:pathData="M160,216h48v16h-48zM160,240h32v16h-32zM160,264h48v16h-48zM160,216h16v64h-16z" />
+    <!-- W -->
+    <path android:fillColor="#000000" android:pathData="M240,216h12l8,40l8,-40h12l12,64h-16l-4,-32l-8,32h-8l-8,-32l-4,32h-16z" />
+    <!-- S -->
+    <path android:fillColor="#000000" android:pathData="M320,264h48v16h-48c-8.84,0 -16,-7.16 -16,-16v-8h16v8zM320,216h48v16h-48v8h16v-8zM352,240h16v16h-16zM320,240h48v16h-48c-8.84,0 -16,-7.16 -16,-16v-8h16v8z" />
+    <path android:fillColor="#000000" android:pathData="M320,216h48v16h-48zM320,264h48v16h-48z" />
+    <!-- Fixing S with simpler paths -->
+    <path android:fillColor="#000000" android:pathData="M320,216h64v12h-64zM320,242h64v12h-64zM320,268h64v12h-64zM320,216h12v32h-12zM372,248h12v32h-12z" />
+
+    <!-- Pink image box -->
+    <path
+        android:fillColor="#D878A0"
+        android:pathData="M64,352h144v144h-144z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M208,352v144h-144v-144h144M208,336h-144c-8.84,0 -16,7.16 -16,16v144c0,8.84 7.16,16 16,16h144c8.84,0 16,-7.16 16,-16v-144c0,-8.84 -7.16,-16 -16,-16z" />
+
+    <!-- Article lines -->
+    <path android:fillColor="#000000" android:pathData="M240,352h160v12h-160z" />
+    <path android:fillColor="#000000" android:pathData="M240,380h160v12h-160z" />
+    <path android:fillColor="#000000" android:pathData="M240,408h160v12h-160z" />
+    <path android:fillColor="#000000" android:pathData="M240,436h160v12h-160z" />
+    <path android:fillColor="#000000" android:pathData="M240,464h160v12h-160z" />
+    <path android:fillColor="#000000" android:pathData="M48,512h368v12h-368z" />
+
+</vector>

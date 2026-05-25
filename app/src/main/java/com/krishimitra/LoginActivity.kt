@@ -12,14 +12,12 @@ import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
-import com.google.firebase.auth.FirebaseAuth
 
 /**
  * Login screen for KrishiMitra.
  */
 class LoginActivity : AppCompatActivity() {
 
-    private lateinit var auth: FirebaseAuth
     private lateinit var tilEmail: TextInputLayout
     private lateinit var tilPassword: TextInputLayout
     private lateinit var etEmail: TextInputEditText
@@ -31,13 +29,16 @@ class LoginActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.login_activity)
 
-        auth = FirebaseAuth.getInstance()
-        if (auth.currentUser != null) {
+        // ── Persistent login: skip to MainActivity if already logged in ──
+        val prefs = getSharedPreferences("KrishiSession", MODE_PRIVATE)
+        if (prefs.getBoolean("isLoggedIn", false) && prefs.getLong("uid", -1) != -1L) {
             goToMain()
             return
         }
+
+        setContentView(R.layout.login_activity)
+
 
         tilEmail = findViewById(R.id.tilEmail)
         tilPassword = findViewById(R.id.tilPassword)
@@ -57,13 +58,9 @@ class LoginActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
             tilEmail.error = null
-            auth.sendPasswordResetEmail(email)
-                .addOnSuccessListener {
-                    showToast(getString(R.string.toast_reset_email_sent, email))
-                }
-                .addOnFailureListener { e ->
-                    showToast(e.localizedMessage ?: getString(R.string.connection_failed))
-                }
+
+            // TODO: Call your Spring Boot /auth/forgot-password endpoint here
+            showToast("Password reset will be available soon.")
         }
 
         findViewById<TextView>(R.id.tvRegister).setOnClickListener {
@@ -71,23 +68,70 @@ class LoginActivity : AppCompatActivity() {
         }
 
         btnLogin.setOnClickListener {
-            val email = etEmail.text.toString().trim()
-            val password = etPassword.text.toString()
-            
-            if (!validateLoginInputs(email, password)) return@setOnClickListener
-            
-            setLoading(true)
-            auth.signInWithEmailAndPassword(email, password)
-                .addOnCompleteListener { task ->
+            try {
+                val username = etEmail.text.toString().trim()
+                val password = etPassword.text.toString()
+
+                if (!validateLoginInputs(username, password)) return@setOnClickListener
+
+                setLoading(true)
+                Log.d(TAG, "Attempting login for: $username")
+
+                val loginRequest = LoginRequest(username, password)
+
+                try {
+                    val call = RetrofitClient.api.login(loginRequest)
+
+                    call.enqueue(object : retrofit2.Callback<LoginResponse> {
+                        override fun onResponse(
+                            call: retrofit2.Call<LoginResponse>,
+                            response: retrofit2.Response<LoginResponse>
+                        ) {
+                            if (isFinishing || isDestroyed) return
+                            setLoading(false)
+                            Log.d(TAG, "Response received: ${response.code()}")
+
+                            if (response.isSuccessful && response.body() != null) {
+                                val user = response.body()!!
+                                Log.d(TAG, "Login successful for user: ${user.name}")
+
+                                val prefs = getSharedPreferences("KrishiSession", MODE_PRIVATE)
+                                prefs.edit()
+                                    .putBoolean("isLoggedIn", true)
+                                    .putLong("uid", user.uid)
+                                    .putString("name", user.name)
+                                    .putString("email", user.email)
+                                    .apply()
+
+                                showToast("Welcome ${user.name}")
+                                goToMain()
+                            } else {
+                                val errorMsg = "Invalid credentials or server error (${response.code()})"
+                                Log.e(TAG, errorMsg)
+                                showToast(errorMsg)
+                            }
+                        }
+
+                        override fun onFailure(
+                            call: retrofit2.Call<LoginResponse>,
+                            t: Throwable
+                        ) {
+                            if (isFinishing || isDestroyed) return
+                            setLoading(false)
+                            Log.e(TAG, "Login failed: ${t.message}", t)
+                            showToast("Connection failed: ${t.localizedMessage}")
+                        }
+                    })
+                } catch (e: Exception) {
                     setLoading(false)
-                    if (task.isSuccessful) {
-                        goToMain()
-                    } else {
-                        val errorMsg = task.exception?.localizedMessage ?: getString(R.string.connection_failed)
-                        showToast(errorMsg)
-                        Log.e(TAG, "Login failed: $errorMsg", task.exception)
-                    }
+                    Log.e(TAG, "Failed to create API call: ${e.message}", e)
+                    showToast("Connection error: ${e.message}")
                 }
+            } catch (e: Exception) {
+                setLoading(false)
+                Log.e(TAG, "Crash in Login Button Click: ${e.message}", e)
+                showToast("An error occurred: ${e.message}")
+            }
         }
     }
 
@@ -131,6 +175,6 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private fun showToast(msg: String) {
-        Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+        Toast.makeText(applicationContext, msg, Toast.LENGTH_LONG).show()
     }
 }

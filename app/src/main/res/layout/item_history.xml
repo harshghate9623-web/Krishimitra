@@ -36,13 +36,14 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="16dp"
             android:layout_marginEnd="8dp"
-            android:text="Late Blight Detected"
+            android:text="-"
             android:textColor="#2E7D32"
             android:textSize="18sp"
             android:textStyle="bold"
             app:layout_constraintEnd_toStartOf="@id/statusBadge"
             app:layout_constraintStart_toEndOf="@id/ivThumbnail"
-            app:layout_constraintTop_toTopOf="parent" />
+            app:layout_constraintTop_toTopOf="parent"
+            tools:text="Late Blight Detected" />
 
         <!-- Status Badge -->
         <TextView
@@ -89,12 +90,13 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:text="Confidence: 94%"
+            android:text="@string/loading"
             android:textColor="#333333"
             android:textSize="13sp"
             android:textStyle="bold"
             app:layout_constraintStart_toStartOf="@id/tvDisease"
-            app:layout_constraintTop_toBottomOf="@id/tvCropType" />
+            app:layout_constraintTop_toBottomOf="@id/tvCropType"
+            tools:text="Confidence: 94%" />
 
         <!-- Date & Time -->
         <TextView
@@ -102,23 +104,27 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:text="Mar 22, 2024, 10:30 AM"
+            android:text="@string/loading"
             android:textColor="#999999"
             android:textSize="12sp"
             app:layout_constraintStart_toStartOf="@id/tvDisease"
-            app:layout_constraintTop_toBottomOf="@id/tvConfidence" />
+            app:layout_constraintTop_toBottomOf="@id/tvConfidence"
+            tools:text="Mar 22, 2024, 10:30 AM" />
 
-        <!-- Arrow Icon -->
+        <!-- Delete Button -->
         <ImageView
-            android:layout_width="20dp"
-            android:layout_height="20dp"
-            android:alpha="0.3"
-            android:src="@android:drawable/ic_media_play"
+            android:id="@+id/btnDelete"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginEnd="8dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:focusable="true"
+            android:src="@drawable/ic_delete"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:tint="#000000"
-            android:contentDescription="@string/view_details" />
+            app:tint="?attr/colorError"
+            android:contentDescription="Delete history item" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

@@ -49,6 +49,9 @@ class HistoryFragment : Fragment() {
                 item.diseaseName.takeIf { it.isNotBlank() }?.let { disease ->
                     (activity as? MainActivity)?.navigateToAIAsk(disease)
                 }
+            },
+            onDeleteClick = { item ->
+                confirmAndDeleteHistoryItem(item)
             }
         )
 
@@ -102,10 +105,38 @@ class HistoryFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 withContext(Dispatchers.IO) { db.detectionDao().clearAll() }
-                if (isAdded) Toast.makeText(requireContext(), getString(R.string.history_cleared_toast), Toast.LENGTH_SHORT).show()
+                showToast(getString(R.string.history_cleared_toast))
             } catch (e: Exception) {
-                if (isAdded) Toast.makeText(requireContext(), getString(R.string.error_load_failed), Toast.LENGTH_SHORT).show()
+                showToast(getString(R.string.error_load_failed))
             }
+        }
+    }
+
+    private fun confirmAndDeleteHistoryItem(item: com.krishimitra.data.local.DetectionHistory) {
+        if (!isAdded) return
+        AlertDialog.Builder(requireContext())
+            .setTitle("Delete Record")
+            .setMessage("Are you sure you want to delete this record?")
+            .setPositiveButton("Delete") { _, _ -> deleteHistoryItem(item) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun deleteHistoryItem(item: com.krishimitra.data.local.DetectionHistory) {
+        val db = database ?: return
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                withContext(Dispatchers.IO) { db.detectionDao().deleteById(item.id) }
+                showToast("Record deleted successfully")
+            } catch (e: Exception) {
+                showToast("Failed to delete record")
+            }
+        }
+    }
+
+    private fun showToast(message: String) {
+        if (isAdded) {
+            Toast.makeText(requireContext().applicationContext, message, Toast.LENGTH_SHORT).show()
         }
     }
 }

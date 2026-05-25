@@ -1,73 +1,80 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
+    <!-- Core Neutrals -->
+    <color name="black">#111827</color> <!-- Tailwind Gray-900 -->
+    <color name="white">#FFFFFF</color>
+    
+    <!-- Modern Forest Green Palette (Inspired by Dribbble) -->
+    <color name="primary">#547A46</color> <!-- Precise Deep Forest Green from image -->
+    <color name="primary_light">#EBF5F1</color> <!-- Soft green tint -->
+    <color name="primary_dark">#3E6032</color>
+    <color name="secondary">#658A55</color>
+    <color name="secondary_light">#F1F8E9</color>
+    <color name="accent_warm">#FFB300</color>
 
-    <!-- Warm Krishi Palette -->
-    <color name="primary">#558B2F</color>
-    <color name="primary_light">#F1F8E9</color>
-    <color name="primary_dark">#33691E</color>
-    <color name="secondary">#F57C00</color>
-    <color name="secondary_light">#FFF3E0</color>
-    <color name="accent_warm">#BF360C</color>
+    <!-- Backgrounds - Clean & Soft -->
+    <color name="background">#F3EFE0</color> <!-- Cream/Beige background -->
+    <color name="surface">#FFFFFF</color>
+    <color name="surface_variant">#F1F4F3</color>
 
-    <!-- Backgrounds - Warmer Neutrals -->
-    <color name="background">#FFFBFA</color>
-    <color name="surface">#FFFBFA</color>
-    <color name="surface_variant">#F5EEEB</color>
-
-    <!-- Text - Deep Brownish Tones -->
+    <!-- Text - High Contrast -->
     <color name="on_primary">#FFFFFF</color>
-    <color name="on_background">#201A17</color>
-    <color name="on_surface">#201A17</color>
-    <color name="text_secondary">#52443D</color>
-    <color name="text_tertiary">#85736E</color>
+    <color name="on_background">#1A1C1B</color> <!-- Deep charcoal for readability -->
+    <color name="on_surface">#1A1C1B</color>
+    <color name="text_secondary">#5C625E</color> <!-- Muted forest grey -->
+    <color name="text_tertiary">#8C938F</color>
 
     <!-- Utilities -->
-    <color name="border">#EBE0DB</color>
-    <color name="outline_variant">#D8C2BC</color>
-    <color name="success">#689F38</color>
-    <color name="error">#B3261E</color>
-    <color name="warning">#F9A825</color>
-    <color name="info">#0288D1</color>
+    <color name="border">#F3F4F6</color> <!-- Very faint line -->
+    <color name="outline_variant">#E5E7EB</color>
+    <color name="success">#10B981</color>
+    <color name="error">#EF4444</color>
+    <color name="warning">#F59E0B</color>
+    <color name="info">#3B82F6</color>
 
-    <!-- Dark Theme Colors - Warm Dark -->
-    <color name="primary_night">#C5E1A5</color>
-    <color name="primary_dark_night">#253610</color>
-    <color name="secondary_night">#FFB74D</color>
-    <color name="background_night">#1D1B16</color>
-    <color name="surface_night">#26241E</color>
-    <color name="on_primary_night">#253610</color>
-    <color name="on_background_night">#E7E2D9</color>
-    <color name="on_surface_night">#E7E2D9</color>
-    <color name="text_secondary_night">#D0C4BF</color>
-    <color name="border_night">#4F4541</color>
-
-    <!-- Scheme tags -->
-    <color name="scheme_tag_subsidy">#F1F8E9</color>
-    <color name="scheme_tag_insurance">#FFF3E0</color>
-    <color name="scheme_tag_loan">#FBE9E7</color>
-    <color name="scheme_tag_advisory">#F9FBE7</color>
-    <color name="scheme_tag_irrigation">#E1F5FE</color>
-    <color name="scheme_tag_market">#FCE4EC</color>
-    <color name="scheme_tag_default">#F5F5F5</color>
-
-    <!-- Glass Effects -->
-    <color name="glass_white">#BCFFFFFF</color>
-    <color name="glass_stroke">#4DFFFFFF</color>
-
-    <!-- Weather Gradients -->
-    <color name="weather_sunny_start">#FFCE4E</color>
-    <color name="weather_sunny_end">#FF8F00</color>
-    <color name="weather_rainy_start">#4FACFE</color>
-    <color name="weather_rainy_end">#00F2FE</color>
-    <color name="weather_cloudy_start">#93A5CF</color>
-    <color name="weather_cloudy_end">#E4EFE9</color>
+    <!-- Dark Theme Colors - True Dark Minimalist -->
+    <color name="primary_night">#9CA3AF</color>
+    <color name="primary_dark_night">#111827</color>
+    <color name="secondary_night">#4B5563</color>
+    <color name="background_night">#0F172A</color>
+    <color name="surface_night">#1E293B</color>
+    <color name="on_primary_night">#0F172A</color>
+    <color name="on_background_night">#F8FAFC</color>
+    <color name="on_surface_night">#F8FAFC</color>
+    <color name="text_secondary_night">#94A3B8</color>
+    <color name="border_night">#334155</color>
 
     <!-- Generic semantic colors -->
-    <color name="text_primary">#201A17</color>
-    <color name="divider_color">#EBE0DB</color>
-    <color name="scheme_icon_bg">#F1F8E9</color>
-    <color name="gray_light">#D3D3D3</color>
-    <color name="farming_green">#689F38</color>
+    <color name="text_primary">#111827</color>
+    <color name="divider_color">#F3F4F6</color>
+    <color name="scheme_icon_bg">#F9FAFB</color>
+    <color name="gray_light">#E5E7EB</color>
+    <color name="farming_green">#2F4F4F</color>
+
+    <!-- Scheme tags - Muted Tints -->
+    <color name="scheme_tag_subsidy">#F0FDF4</color>
+    <color name="scheme_tag_insurance">#FFFBEB</color>
+    <color name="scheme_tag_loan">#FEF2F2</color>
+    <color name="scheme_tag_advisory">#F8FAFC</color>
+    <color name="scheme_tag_irrigation">#EFF6FF</color>
+    <color name="scheme_tag_market">#FDF2F8</color>
+    <color name="scheme_tag_default">#F9FAFB</color>
+
+    <!-- Vibrant Premium Colors for Attractive UI -->
+    <color name="vibrant_weather_start">#4CA1AF</color> <!-- Soft Teal -->
+    <color name="vibrant_weather_end">#C4E0E5</color> <!-- Light Cyan -->
+    
+    <color name="vibrant_progress_start">#11998E</color> <!-- Emerald Green -->
+    <color name="vibrant_progress_end">#38EF7D</color> <!-- Light Green -->
+
+    <color name="vibrant_details_start">#FF8008</color> <!-- Vibrant Orange -->
+    <color name="vibrant_details_end">#FFC837</color> <!-- Sun Yellow -->
+
+    <color name="vibrant_quick_action_bg">#F0FDF4</color> <!-- Very light green -->
+    <color name="vibrant_quick_action_icon">#10B981</color> <!-- Emerald -->
+
+    <color name="vibrant_text_light">#FFFFFF</color>
+    <color name="vibrant_text_dark">#1F2937</color>
+    <color name="weather_cloudy_start">#E2E8F0</color>
+    <color name="weather_cloudy_end">#94A3B8</color>
 </resources>

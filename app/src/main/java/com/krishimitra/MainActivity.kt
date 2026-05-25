@@ -21,10 +21,6 @@ import com.bumptech.glide.Glide
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.navigation.NavigationView
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.ListenerRegistration
-import com.google.firebase.storage.FirebaseStorage
 
 /**
  * Main Activity for KrishiMitra.
@@ -34,27 +30,13 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var drawerLayout: DrawerLayout
     private lateinit var navigationView: NavigationView
-    private lateinit var bottomNav: BottomNavigationView
-    private lateinit var spinnerLanguage: Spinner
-
-    private val auth: FirebaseAuth by lazy { FirebaseAuth.getInstance() }
-    private val db: FirebaseFirestore by lazy { FirebaseFirestore.getInstance() }
-    private val storage: FirebaseStorage by lazy { FirebaseStorage.getInstance() }
+    private lateinit var customBottomNav: LinearLayout
 
     private lateinit var sharedViewModel: SharedFarmViewModel
 
     private lateinit var ivProfileHeader: ImageView
     private lateinit var tvNameHeader: TextView
     private lateinit var tvEmailHeader: TextView
-
-    private var profileListener: ListenerRegistration? = null
-
-    private var languageUpdateCount = 0
-    private val isUpdatingLanguage get() = languageUpdateCount > 0
-
-    private val pickImage = registerForActivityResult(
-        ActivityResultContracts.GetContent()
-    ) { uri: Uri? -> uri?.let { saveProfileImage(it) } }
 
     private val TAG = "MainActivity"
 
@@ -69,6 +51,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         setContentView(R.layout.activity_main)
 
         sharedViewModel = ViewModelProvider(this)[SharedFarmViewModel::class.java]
@@ -78,17 +61,22 @@ class MainActivity : AppCompatActivity() {
         setupBottomNav()
         setupDrawerNav()
         setupBackPressed()
-        setupLanguageSelector()
         fetchUserProfile()
 
         if (savedInstanceState == null) {
             initializeFragments()
         } else {
             // Restore active fragment reference after process death
-            val currentId = bottomNav.selectedItemId
+            val currentId = savedInstanceState.getInt("selected_nav_id", R.id.nav_home_container)
             val currentTag = getTagByNavId(currentId)
             activeFragment = supportFragmentManager.findFragmentByTag(currentTag)
+            updateBottomNavUI(currentId)
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt("selected_nav_id", currentSelectedNavId)
     }
 
     @OptIn(ExperimentalGetImage::class)
@@ -108,14 +96,19 @@ class MainActivity : AppCompatActivity() {
             commit()
         }
         activeFragment = homeFragment
-        bottomNav.selectedItemId = R.id.nav_home
+        updateBottomNavUI(R.id.nav_home_container)
     }
 
     override fun onStart() {
         super.onStart()
-        if (auth.currentUser == null) {
+
+        val prefs = getSharedPreferences("KrishiSession", MODE_PRIVATE)
+        val loggedIn = prefs.getBoolean("isLoggedIn", false)
+
+        if (!loggedIn) {
             startActivity(Intent(this, LoginActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_CLEAR_TASK
             })
             finish()
         }
@@ -123,14 +116,12 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        profileListener?.remove()
     }
 
     private fun initViews() {
         drawerLayout = findViewById(R.id.drawerLayout)
         navigationView = findViewById(R.id.navigationView)
-        bottomNav = findViewById(R.id.bottomNav)
-        spinnerLanguage = findViewById(R.id.spinnerLanguage)
+        customBottomNav = findViewById(R.id.customBottomNav)
 
         // Fix for NullPointerException when accessing header
         val headerView = if (navigationView.headerCount > 0) {
@@ -143,47 +134,14 @@ class MainActivity : AppCompatActivity() {
         tvNameHeader = headerView.findViewById(R.id.tvUserNameDrawer)
         tvEmailHeader = headerView.findViewById(R.id.tvUserEmailDrawer)
 
-        ivProfileHeader.setOnClickListener { pickImage.launch("image/*") }
+        // Disable automatic icon tinting to show custom colorful logos
+        navigationView.itemIconTintList = null
     }
 
     private fun setupToolbar() {
         findViewById<MaterialToolbar>(R.id.topBar).setNavigationOnClickListener {
             // Hamburger menu is on the START side (left)
             drawerLayout.openDrawer(GravityCompat.START)
-        }
-    }
-
-    private fun setupLanguageSelector() {
-        val languages = resources.getStringArray(R.array.languages)
-        val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, languages)
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        spinnerLanguage.adapter = adapter
-
-        val prefs = getSharedPreferences("Settings", Context.MODE_PRIVATE)
-        val currentLang = prefs.getString("My_Lang", "en") ?: "en"
-        sharedViewModel.currentLanguageCode = currentLang
-
-        val selection = when (currentLang) {
-            "hi" -> 1
-            "mr" -> 2
-            else -> 0
-        }
-
-        languageUpdateCount++
-        spinnerLanguage.setSelection(selection)
-        languageUpdateCount--
-
-        spinnerLanguage.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                if (isUpdatingLanguage) return
-                val langCode = when (position) {
-                    1 -> "hi"
-                    2 -> "mr"
-                    else -> "en"
-                }
-                if (langCode != sharedViewModel.currentLanguageCode) setLocale(langCode)
-            }
-            override fun onNothingSelected(parent: AdapterView<*>?) {}
         }
     }
 
@@ -195,29 +153,92 @@ class MainActivity : AppCompatActivity() {
         AppCompatDelegate.setApplicationLocales(appLocale)
     }
 
-    private fun setupBottomNav() {
-        bottomNav.setOnItemSelectedListener { menuItem ->
-            val targetTag = getTagByNavId(menuItem.itemId)
-            val targetFragment = supportFragmentManager.findFragmentByTag(targetTag)
+    private var currentSelectedNavId = R.id.nav_home_container
 
-            if (targetFragment != null && targetFragment != activeFragment) {
-                supportFragmentManager.beginTransaction()
-                    .setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)
-                    .hide(activeFragment!!)
-                    .show(targetFragment)
-                    .commit()
-                activeFragment = targetFragment
+    private fun setupBottomNav() {
+        val navIds = listOf(
+            R.id.nav_home_container,
+            R.id.nav_ar_container,
+            R.id.nav_ai_container,
+            R.id.nav_market_container,
+            R.id.nav_advisory_container
+        )
+
+        navIds.forEach { id ->
+            findViewById<View>(id).setOnClickListener {
+                if (currentSelectedNavId != id) {
+                    handleTabClick(id)
+                }
             }
-            true
+        }
+    }
+
+    private fun handleTabClick(selectedId: Int) {
+        // Clear sub-fragments backstack to ensure we return to top-level tabs
+        while (supportFragmentManager.backStackEntryCount > 0) {
+            supportFragmentManager.popBackStackImmediate()
+        }
+
+        updateBottomNavUI(selectedId)
+
+        val targetTag = getTagByNavId(selectedId)
+        val targetFragment = supportFragmentManager.findFragmentByTag(targetTag)
+
+        if (targetFragment != null && targetFragment != activeFragment) {
+            supportFragmentManager.beginTransaction()
+                .setCustomAnimations(
+                    R.anim.slide_in_right,
+                    R.anim.slide_out_left
+                )
+                .hide(activeFragment!!)
+                .show(targetFragment)
+                .commitNow()
+            activeFragment = targetFragment
+        }
+    }
+
+    private fun updateBottomNavUI(selectedId: Int) {
+        currentSelectedNavId = selectedId
+        val transition = android.transition.AutoTransition().apply {
+            duration = 200
+            interpolator = android.view.animation.DecelerateInterpolator()
+        }
+        android.transition.TransitionManager.beginDelayedTransition(customBottomNav, transition)
+
+        val navItems = listOf(
+            Triple(R.id.nav_home_container, R.id.nav_home_icon, R.id.nav_home_text),
+            Triple(R.id.nav_ar_container, R.id.nav_ar_icon, R.id.nav_ar_text),
+            Triple(R.id.nav_ai_container, R.id.nav_ai_icon, R.id.nav_ai_text),
+            Triple(R.id.nav_market_container, R.id.nav_market_icon, R.id.nav_market_text),
+            Triple(R.id.nav_advisory_container, R.id.nav_advisory_icon, R.id.nav_advisory_text)
+        )
+
+        for ((containerId, iconId, textId) in navItems) {
+            val container = findViewById<LinearLayout>(containerId)
+            val icon = findViewById<ImageView>(iconId)
+            val text = findViewById<TextView>(textId)
+
+            if (containerId == selectedId) {
+                container.setBackgroundResource(R.drawable.bg_bottom_nav_selected)
+                icon.setColorFilter(androidx.core.content.ContextCompat.getColor(this, android.R.color.white))
+                text.visibility = View.VISIBLE
+            } else {
+                container.setBackgroundResource(R.drawable.bg_bottom_nav_unselected)
+                // Need to use primary color for unselected icons as per the design
+                val typedValue = android.util.TypedValue()
+                theme.resolveAttribute(androidx.appcompat.R.attr.colorPrimary, typedValue, true)
+                icon.setColorFilter(typedValue.data)
+                text.visibility = View.GONE
+            }
         }
     }
 
     private fun getTagByNavId(id: Int): String = when (id) {
-        R.id.nav_home -> TAG_HOME
-        R.id.nav_ar -> TAG_AR
-        R.id.nav_ai -> TAG_AI
-        R.id.nav_market -> TAG_MARKET
-        R.id.nav_advisory -> TAG_ADVISORY
+        R.id.nav_home_container -> TAG_HOME
+        R.id.nav_ar_container -> TAG_AR
+        R.id.nav_ai_container -> TAG_AI
+        R.id.nav_market_container -> TAG_MARKET
+        R.id.nav_advisory_container -> TAG_ADVISORY
         else -> TAG_HOME
     }
 
@@ -229,10 +250,16 @@ class MainActivity : AppCompatActivity() {
                 R.id.menu_farm_history -> FarmHistoryFragment()
                 R.id.menu_about -> AboutUsFragment()
                 R.id.menu_logout -> {
-                    auth.signOut()
+
+                    val prefs = getSharedPreferences("KrishiSession", MODE_PRIVATE)
+                    prefs.edit().clear().apply()
+
                     startActivity(Intent(this, LoginActivity::class.java).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                                Intent.FLAG_ACTIVITY_CLEAR_TASK
                     })
+                    finish()
+
                     null
                 }
                 else -> null
@@ -250,8 +277,12 @@ class MainActivity : AppCompatActivity() {
                 override fun handleOnBackPressed() {
                     when {
                         drawerLayout.isDrawerOpen(GravityCompat.START) -> drawerLayout.closeDrawer(GravityCompat.START)
-                        supportFragmentManager.backStackEntryCount > 0 -> supportFragmentManager.popBackStack()
-                        bottomNav.selectedItemId != R.id.nav_home -> bottomNav.selectedItemId = R.id.nav_home
+                        supportFragmentManager.backStackEntryCount > 0 -> {
+                            supportFragmentManager.popBackStack()
+                            // After popping, the activeFragment (the tab) will be shown again automatically
+                            // because it was hidden in loadFragment
+                        }
+                        currentSelectedNavId != R.id.nav_home_container -> handleTabClick(R.id.nav_home_container)
                         else -> {
                             isEnabled = false
                             onBackPressedDispatcher.onBackPressed()
@@ -263,55 +294,37 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun fetchUserProfile() {
-        val uid = auth.currentUser?.uid ?: return
-        profileListener?.remove()
-        profileListener = db.collection("users").document(uid)
-            .addSnapshotListener { doc, error ->
-                if (error != null || isDestroyed || isFinishing) return@addSnapshotListener
-                if (doc != null && doc.exists()) {
-                    tvNameHeader.text = doc.getString("name") ?: "Farmer"
-                    tvEmailHeader.text = doc.getString("email") ?: ""
-                    val imageUrl = doc.getString("profileImage")
-                    if (!imageUrl.isNullOrEmpty()) {
-                        Glide.with(this).load(imageUrl).circleCrop().into(ivProfileHeader)
-                    }
-                }
-            }
-    }
-
-    private fun saveProfileImage(uri: Uri) {
-        val uid = auth.currentUser?.uid ?: return
-        val storageRef = storage.reference.child("profiles/$uid/avatar.jpg")
-        storageRef.putFile(uri)
-            .continueWithTask { task ->
-                if (!task.isSuccessful) throw task.exception ?: Exception("Upload failed")
-                storageRef.downloadUrl
-            }
-            .addOnSuccessListener { downloadUri ->
-                db.collection("users").document(uid).update("profileImage", downloadUri.toString())
-                    .addOnSuccessListener {
-                        if (!isDestroyed && !isFinishing) {
-                            Glide.with(this).load(downloadUri).circleCrop().into(ivProfileHeader)
-                            Toast.makeText(this, getString(R.string.profile_updated_toast), Toast.LENGTH_SHORT).show()
-                        }
-                    }
-            }
+        val prefs = getSharedPreferences("KrishiSession", Context.MODE_PRIVATE)
+        val name = prefs.getString("name", "Farmer") ?: "Farmer"
+        val email = prefs.getString("email", "") ?: ""
+        
+        tvNameHeader.text = name
+        tvEmailHeader.text = email
     }
 
     fun loadFragment(fragment: Fragment, addToBackStack: Boolean = true) {
         if (isDestroyed || isFinishing) return
         val transaction = supportFragmentManager.beginTransaction()
-            .setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)
-            .add(R.id.fragmentContainer, fragment)
+            .setCustomAnimations(
+                R.anim.slide_in_right,
+                R.anim.slide_out_left,
+                android.R.anim.fade_in,
+                android.R.anim.fade_out
+            )
+
+        // Hide current active tab fragment if it exists to prevent overlap
+        activeFragment?.let { transaction.hide(it) }
+
+        transaction.add(R.id.fragmentContainer, fragment)
         if (addToBackStack) transaction.addToBackStack(null)
         transaction.commit()
     }
 
-    fun switchTab(navItemId: Int) { bottomNav.selectedItemId = navItemId }
+    fun switchTab(navItemId: Int) { handleTabClick(navItemId) }
 
     fun navigateToAIAsk(disease: String) {
         sharedViewModel.pendingDisease = disease
-        bottomNav.selectedItemId = R.id.nav_ai
+        handleTabClick(R.id.nav_ai_container)
     }
 
     fun navigateToNews(type: String) {

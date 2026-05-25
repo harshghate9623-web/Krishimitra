@@ -1,0 +1,70 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="512dp"
+    android:height="512dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+
+    <!-- Background Circle -->
+    <path
+        android:fillColor="#DEEAF6"
+        android:pathData="M256,512c141.38,0 256,-114.62 256,-256S397.38,0 256,0 0,114.62 0,256s114.62,256 256,256z" />
+
+    <!-- Suit -->
+    <path
+        android:fillColor="#3A5C7F"
+        android:pathData="M442.23,479.02c-4.93,-49.63 -33.1,-90.7 -72.08,-110.19l-114.15,-57.07l-114.15,57.07c-38.98,19.49 -67.15,60.56 -72.08,110.19c-0.34,3.46 -0.52,6.96 -0.52,10.51v22.47h373.5v-22.47c0,-3.55 -0.18,-7.05 -0.52,-10.51z" />
+
+    <!-- Shadow on Suit (Right side) -->
+    <path
+        android:fillColor="#000000"
+        android:fillAlpha="0.1"
+        android:pathData="M256,311.76l114.15,57.07c38.98,19.49 67.15,60.56 72.08,110.19c0.34,3.46 0.52,6.96 0.52,10.51v22.47h-186.75V311.76z" />
+
+    <!-- Shirt -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M256,311.76l-56.12,68.04l56.12,132.2l56.12,-132.2l-56.12,-68.04z" />
+
+    <!-- Tie -->
+    <path
+        android:fillColor="#D96A6A"
+        android:pathData="M256,311.76l-26.12,23.04l26.12,25.2l26.12,-25.2l-26.12,-23.04z" />
+    <path
+        android:fillColor="#D96A6A"
+        android:pathData="M256,360l-24,25.2l24,126.8l24,-126.8l-24,-25.2z" />
+
+    <!-- Neck -->
+    <path
+        android:fillColor="#FDE2D2"
+        android:pathData="M209.88,280h92.24v50l-46.12,30l-46.12,-30v-50z" />
+    <path
+        android:fillColor="#000000"
+        android:fillAlpha="0.05"
+        android:pathData="M256,280h46.12v50l-46.12,30V280z" />
+
+    <!-- Face -->
+    <path
+        android:fillColor="#FDE2D2"
+        android:pathData="M160,190.13c0,-80.08 40.23,-110.13 96,-110.13s96,30.05 96,110.13c0,80.08 -40.23,120.13 -96,120.13s-96,-40.05 -96,-120.13z" />
+
+    <!-- Face Shadow (Right side) -->
+    <path
+        android:fillColor="#000000"
+        android:fillAlpha="0.05"
+        android:pathData="M256,80c55.77,0 96,30.05 96,110.13c0,80.08 -40.23,120.13 -96,120.13V80z" />
+
+    <!-- Hair -->
+    <path
+        android:fillColor="#2E3E4F"
+        android:pathData="M160,150c0,-60 30,-110 96,-110c66,0 96,50 96,110v30.13h-192V150z" />
+    <path
+        android:fillColor="#2E3E4F"
+        android:pathData="M256,40c-50,0 -96,30 -96,100v10h192v-10c0,-70 -46,-100 -96,-100z" />
+
+    <!-- Shadow on Hair (Right side) -->
+    <path
+        android:fillColor="#000000"
+        android:fillAlpha="0.1"
+        android:pathData="M256,40c46,0 96,30 96,100v10H256V40z" />
+
+</vector>

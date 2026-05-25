@@ -1,303 +1,489 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/colorSurface">
+    android:background="@color/background">
 
-    <LinearLayout
+    <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="20dp">
+        android:background="@android:color/transparent"
+        app:elevation="0dp">
 
-        <!-- ─── Header ───────────────────────────────────────────────────── -->
         <RelativeLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="24dp">
+            android:paddingHorizontal="24dp"
+            android:paddingTop="32dp"
+            android:paddingBottom="16dp">
+
+            <TextView
+                android:id="@+id/tvAnalyzeHeader"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/leaf_analysis_title"
+                android:textColor="@color/on_surface"
+                android:textSize="28sp"
+                android:textStyle="bold"
+                android:letterSpacing="-0.02" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_centerVertical="true"
-                android:text="@string/upload_analyze_title"
-                android:textColor="?attr/colorOnSurface"
-                android:textSize="24sp"
-                android:textStyle="bold" />
+                android:layout_below="@id/tvAnalyzeHeader"
+                android:layout_marginTop="4dp"
+                android:text="@string/ai_disease_detection_subtitle"
+                android:textColor="@color/text_secondary"
+                android:textSize="15sp" />
 
             <ImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
                 android:layout_alignParentEnd="true"
                 android:layout_centerVertical="true"
-                android:src="@drawable/ic_leaf"
-                android:contentDescription="@string/desc_leaf_icon"
-                app:tint="?attr/colorPrimary" />
+                android:src="@drawable/ic_leaf_custom" />
+
         </RelativeLayout>
+    </com.google.android.material.appbar.AppBarLayout>
 
-        <!-- ─── Upload Section Card ───────────────────────────────────────── -->
-        <com.google.android.material.card.MaterialCardView
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scrollbars="none"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior">
+
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:cardBackgroundColor="?attr/colorSurface"
-            app:cardCornerRadius="20dp"
-            app:cardElevation="2dp"
-            app:strokeWidth="1dp"
-            app:strokeColor="?attr/colorOutlineVariant">
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingBottom="100dp"
+            android:layoutAnimation="@anim/layout_anim_slide_up"
+            android:clipToPadding="false">
 
-            <LinearLayout
+            <!-- Upload Card -->
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="16dp">
+                android:layout_marginTop="8dp"
+                app:cardBackgroundColor="@color/surface"
+                app:cardCornerRadius="28dp"
+                app:cardElevation="2dp"
+                app:strokeWidth="0dp">
 
-                <!-- Dashed Upload Area -->
                 <LinearLayout
-                    android:id="@+id/uploadArea"
                     android:layout_width="match_parent"
-                    android:layout_height="200dp"
-                    android:background="@drawable/dashed_border"
-                    android:gravity="center"
+                    android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:contentDescription="@string/upload_prompt">
+                    android:padding="24dp">
 
-                    <FrameLayout
+                    <!-- Image Preview Area -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/uploadArea"
                         android:layout_width="match_parent"
-                        android:layout_height="match_parent">
+                        android:layout_height="240dp"
+                        app:cardBackgroundColor="@color/surface_variant"
+                        app:cardCornerRadius="20dp"
+                        app:cardElevation="0dp">
 
-                        <ImageView
-                            android:id="@+id/imagePreview"
+                        <FrameLayout
                             android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:scaleType="centerInside"
-                            android:src="@drawable/ic_leaf"
-                            android:padding="40dp"
-                            android:contentDescription="@string/upload_prompt"
-                            app:tint="?attr/colorPrimary" />
+                            android:layout_height="match_parent">
 
-                        <TextView
-                            android:id="@+id/tvUploadPrompt"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="bottom|center_horizontal"
-                            android:layout_marginBottom="12dp"
-                            android:gravity="center"
-                            android:text="@string/upload_prompt"
-                            android:textColor="?attr/colorOnSurfaceVariant"
-                            android:textSize="14sp" />
-                    </FrameLayout>
-                </LinearLayout>
+                            <ImageView
+                                android:id="@+id/imagePreview"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:scaleType="centerInside"
+                                android:src="@drawable/ic_leaf_custom"
+                                android:padding="48dp" />
 
-                <!-- ─── Camera / Gallery Buttons ──────────────────────── -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:orientation="horizontal">
+                            <TextView
+                                android:id="@+id/tvUploadPrompt"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="bottom|center_horizontal"
+                                android:layout_marginBottom="24dp"
+                                android:text="@string/analyze_image_prompt"
+                                android:textColor="@color/text_tertiary"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+                        </FrameLayout>
+                    </com.google.android.material.card.MaterialCardView>
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnCamera"
-                        style="@style/Widget.Material3.Button.TonalButton"
-                        android:layout_width="0dp"
-                        android:layout_height="56dp"
-                        android:layout_marginEnd="8dp"
-                        android:layout_weight="1"
-                        android:text="@string/btn_camera"
-                        android:textAllCaps="false"
-                        android:textColor="#FFFFFF"
-                        android:contentDescription="@string/btn_camera"
-                        app:backgroundTint="?attr/colorPrimary"
-                        app:cornerRadius="16dp"
-                        app:icon="@android:drawable/ic_menu_camera"
-                        app:iconGravity="textStart"
-                        app:iconPadding="8dp"
-                        app:iconTint="#FFFFFF" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnGallery"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="56dp"
-                        android:layout_marginStart="8dp"
-                        android:layout_weight="1"
-                        android:text="@string/btn_gallery"
-                        android:textAllCaps="false"
-                        android:textColor="?attr/colorPrimary"
-                        android:contentDescription="@string/btn_gallery"
-                        app:cornerRadius="16dp"
-                        app:icon="@android:drawable/ic_menu_gallery"
-                        app:iconGravity="textStart"
-                        app:iconPadding="8dp"
-                        app:iconTint="?attr/colorPrimary"
-                        app:strokeColor="?attr/colorPrimary" />
-                </LinearLayout>
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- ─── Analyze Button ────────────────────────────────────────────── -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnAnalyze"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:layout_marginTop="24dp"
-            android:background="@drawable/analyze_button_bg"
-            android:text="@string/btn_analyze_leaf"
-            android:textAllCaps="false"
-            android:textColor="#FFFFFF"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:contentDescription="@string/btn_analyze_leaf"
-            app:backgroundTint="@null"
-            app:cornerRadius="28dp"
-            app:icon="@drawable/ic_leaf"
-            app:iconGravity="textEnd"
-            app:iconPadding="12dp"
-            app:iconTint="#FFFFFF" />
-
-        <ProgressBar
-            android:id="@+id/progressBarAnalyze"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="8dp"
-            android:indeterminateTint="?attr/colorPrimary"
-            android:visibility="gone"
-            tools:visibility="visible" />
-
-        <!-- ─── Detection Result Section ──────────────────────────────────── -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
-            android:layout_marginBottom="12dp"
-            android:text="@string/detection_result_title"
-            android:textColor="?attr/colorOnSurface"
-            android:textSize="20sp"
-            android:textStyle="bold" />
-
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/resultCard"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="180dp"
-            app:cardBackgroundColor="?attr/colorSurface"
-            app:cardCornerRadius="20dp"
-            app:cardElevation="2dp"
-            app:strokeWidth="1dp"
-            app:strokeColor="?attr/colorOutlineVariant">
-
-            <RelativeLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:padding="24dp">
-
-                <!-- Placeholder -->
-                <LinearLayout
-                    android:id="@+id/placeholderResult"
-                    android:layout_width="match_parent"
-                    android:layout_height="130dp"
-                    android:gravity="center"
-                    android:orientation="vertical">
-
-                    <ImageView
-                        android:layout_width="64dp"
-                        android:layout_height="64dp"
-                        android:alpha="0.2"
-                        android:src="@drawable/ic_leaf"
-                        android:contentDescription="@string/desc_placeholder_leaf"
-                        app:tint="?attr/colorPrimary" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="@string/result_placeholder"
-                        android:textColor="?attr/colorOnSurfaceVariant"
-                        android:textSize="16sp" />
-                </LinearLayout>
-
-                <!-- Actual Result (hidden by default) -->
-                <LinearLayout
-                    android:id="@+id/actualResult"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:visibility="gone"
-                    tools:visibility="visible">
-
-                    <!-- Disease name -->
-                    <TextView
-                        android:id="@+id/tvDiseaseName"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textColor="?attr/colorOnSurface"
-                        android:textSize="18sp"
-                        android:textStyle="bold"
-                        tools:text="Rice Blast" />
-
-                    <!-- Confidence -->
-                    <TextView
-                        android:id="@+id/tvConfidence"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:textSize="14sp"
-                        tools:text="Confidence: 94%"
-                        tools:textColor="?attr/colorPrimary" />
-
-                    <!-- Status dot + label -->
                     <LinearLayout
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:gravity="center_vertical"
+                        android:layout_marginTop="24dp"
                         android:orientation="horizontal">
 
-                        <View
-                            android:id="@+id/statusDot"
-                            android:layout_width="10dp"
-                            android:layout_height="10dp"
-                            android:background="@drawable/circle_bg" />
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnCamera"
+                            android:layout_width="0dp"
+                            android:layout_height="60dp"
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
+                            android:text="@string/btn_camera"
+                            android:textAllCaps="false"
+                            android:textSize="15sp"
+                            android:textStyle="bold"
+                            app:backgroundTint="@color/primary"
+                            app:cornerRadius="16dp"
+                            app:icon="@drawable/ic_camera_custom"
+                            app:iconGravity="textStart" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnGallery"
+                            style="@style/Widget.Material3.Button.TonalButton"
+                            android:layout_width="0dp"
+                            android:layout_height="60dp"
+                            android:layout_marginStart="8dp"
+                            android:layout_weight="1"
+                            android:text="@string/btn_gallery"
+                            android:textAllCaps="false"
+                            android:textSize="15sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/primary"
+                            app:backgroundTint="@color/primary_light"
+                            app:cornerRadius="16dp"
+                            app:icon="@drawable/ic_gallery_custom"
+                            app:iconGravity="textStart"
+                            app:iconTint="@color/primary" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Analyze Button -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAnalyze"
+                android:layout_width="match_parent"
+                android:layout_height="64dp"
+                android:layout_marginTop="24dp"
+                android:text="@string/perform_analysis_btn"
+                android:textAllCaps="false"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:textColor="@color/white"
+                app:backgroundTint="@color/secondary"
+                app:cornerRadius="16dp"
+                app:elevation="4dp" />
+
+            <ProgressBar
+                android:id="@+id/progressBarAnalyze"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="20dp"
+                android:indeterminateTint="@color/primary"
+                android:visibility="gone"
+                tools:visibility="visible" />
+
+            <!-- Result Section -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="32dp"
+                android:text="@string/diagnosis_report_title"
+                android:textColor="@color/on_surface"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/resultCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="24dp"
+                android:minHeight="180dp"
+                app:cardBackgroundColor="@color/surface"
+                app:cardCornerRadius="24dp"
+                app:cardElevation="2dp"
+                app:strokeWidth="0dp">
+
+                <RelativeLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:padding="24dp">
+
+                    <!-- Placeholder -->
+                    <LinearLayout
+                        android:id="@+id/placeholderResult"
+                        android:layout_width="match_parent"
+                        android:layout_height="140dp"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <ImageView
+                            android:layout_width="64dp"
+                            android:layout_height="64dp"
+                            android:alpha="0.2"
+                            android:src="@drawable/ic_leaf_custom" />
 
                         <TextView
-                            android:id="@+id/tvStatus"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:textColor="?attr/colorOnSurface"
-                            android:textSize="14sp"
-                            tools:text="Disease Detected" />
+                            android:layout_marginTop="16dp"
+                            android:text="@string/analysis_placeholder"
+                            android:textColor="@color/text_tertiary"
+                            android:textSize="16sp" />
                     </LinearLayout>
 
-                    <!-- Ask AI button -->
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnAskAI"
-                        style="@style/Widget.Material3.Button.TonalButton"
+                    <!-- Actual Result -->
+                    <!-- Actual Result -->
+                    <LinearLayout
+                        android:id="@+id/actualResult"
                         android:layout_width="match_parent"
-                        android:layout_height="48dp"
-                        android:layout_marginTop="20dp"
-                        android:text="@string/btn_ask_ai_solution"
-                        android:textAllCaps="false"
-                        android:textColor="#FFFFFF"
-                        android:contentDescription="@string/desc_ask_ai_advice"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
                         android:visibility="gone"
-                        app:backgroundTint="?attr/colorPrimary"
-                        app:cornerRadius="12dp"
-                        app:icon="@drawable/ic_leaf"
-                        app:iconGravity="textStart"
-                        app:iconTint="#FFFFFF"
-                        tools:visibility="visible" />
+                        tools:visibility="visible">
 
-                </LinearLayout>
-            </RelativeLayout>
-        </com.google.android.material.card.MaterialCardView>
+                        <!-- Low Confidence Warning Banner -->
+                        <TextView
+                            android:id="@+id/tvLowConfidenceWarning"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_glass_chip"
+                            android:backgroundTint="#1AFFD600"
+                            android:textColor="#FFC107"
+                            android:textSize="14sp"
+                            android:padding="12dp"
+                            android:layout_marginBottom="16dp"
+                            android:text="Low Confidence: Predictions are uncertain. For better accuracy, try uploading a clearer, well-lit image of the leaf close-up."
+                            android:visibility="gone"
+                            tools:visibility="visible" />
 
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="80dp" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Top 3 Predictions"
+                            android:textColor="@color/on_surface"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            android:layout_marginBottom="12dp" />
 
-    </LinearLayout>
-</ScrollView>
+                        <!-- Prediction Row 1 -->
+                        <LinearLayout
+                            android:id="@+id/layoutPrediction1"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:paddingVertical="10dp">
+
+                            <TextView
+                                android:id="@+id/tvPredictionIndex1"
+                                android:layout_width="28dp"
+                                android:layout_height="28dp"
+                                android:background="@drawable/circle_bg"
+                                android:backgroundTint="@color/primary"
+                                android:gravity="center"
+                                android:text="1"
+                                android:textColor="@android:color/white"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:layout_marginStart="12dp"
+                                android:layout_marginEnd="8dp"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/tvDiseaseName1"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:textColor="@color/on_surface"
+                                    android:textSize="16sp"
+                                    android:textStyle="bold"
+                                    tools:text="Rice Blast" />
+
+                                <TextView
+                                    android:id="@+id/tvConfidence1"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:textColor="@color/primary"
+                                    android:textSize="13sp"
+                                    android:textStyle="bold"
+                                    tools:text="94% Certainty" />
+                            </LinearLayout>
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnAskAI1"
+                                style="@style/Widget.Material3.Button.TonalButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="40dp"
+                                android:text="Ask AI"
+                                android:textAllCaps="false"
+                                android:textSize="12sp"
+                                android:textStyle="bold"
+                                android:textColor="@color/primary"
+                                app:backgroundTint="@color/primary_light"
+                                app:cornerRadius="10dp"
+                                app:icon="@drawable/ic_leaf_custom"
+                                app:iconSize="12sp"
+                                app:iconGravity="textStart"
+                                app:iconTint="@color/primary"
+                                android:paddingHorizontal="12dp" />
+                        </LinearLayout>
+
+                        <View
+                            android:id="@+id/divider1"
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:background="?android:attr/listDivider" />
+
+                        <!-- Prediction Row 2 -->
+                        <LinearLayout
+                            android:id="@+id/layoutPrediction2"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:paddingVertical="10dp">
+
+                            <TextView
+                                android:id="@+id/tvPredictionIndex2"
+                                android:layout_width="28dp"
+                                android:layout_height="28dp"
+                                android:background="@drawable/circle_bg"
+                                android:backgroundTint="@color/secondary"
+                                android:gravity="center"
+                                android:text="2"
+                                android:textColor="@android:color/white"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:layout_marginStart="12dp"
+                                android:layout_marginEnd="8dp"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/tvDiseaseName2"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:textColor="@color/on_surface"
+                                    android:textSize="16sp"
+                                    android:textStyle="bold"
+                                    tools:text="Bacterial Leaf Blight" />
+
+                                <TextView
+                                    android:id="@+id/tvConfidence2"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:textColor="@color/secondary"
+                                    android:textSize="13sp"
+                                    android:textStyle="bold"
+                                    tools:text="4% Certainty" />
+                            </LinearLayout>
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnAskAI2"
+                                style="@style/Widget.Material3.Button.TonalButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="40dp"
+                                android:text="Ask AI"
+                                android:textAllCaps="false"
+                                android:textSize="12sp"
+                                android:textStyle="bold"
+                                android:textColor="@color/primary"
+                                app:backgroundTint="@color/primary_light"
+                                app:cornerRadius="10dp"
+                                app:icon="@drawable/ic_leaf_custom"
+                                app:iconSize="12sp"
+                                app:iconGravity="textStart"
+                                app:iconTint="@color/primary"
+                                android:paddingHorizontal="12dp" />
+                        </LinearLayout>
+
+                        <View
+                            android:id="@+id/divider2"
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:background="?android:attr/listDivider" />
+
+                        <!-- Prediction Row 3 -->
+                        <LinearLayout
+                            android:id="@+id/layoutPrediction3"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:paddingVertical="10dp">
+
+                            <TextView
+                                android:id="@+id/tvPredictionIndex3"
+                                android:layout_width="28dp"
+                                android:layout_height="28dp"
+                                android:background="@drawable/circle_bg"
+                                android:backgroundTint="@android:color/darker_gray"
+                                android:gravity="center"
+                                android:text="3"
+                                android:textColor="@android:color/white"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:layout_marginStart="12dp"
+                                android:layout_marginEnd="8dp"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/tvDiseaseName3"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:textColor="@color/on_surface"
+                                    android:textSize="16sp"
+                                    android:textStyle="bold"
+                                    tools:text="Healthy Rice" />
+
+                                <TextView
+                                    android:id="@+id/tvConfidence3"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:textColor="@android:color/darker_gray"
+                                    android:textSize="13sp"
+                                    android:textStyle="bold"
+                                    tools:text="1% Certainty" />
+                            </LinearLayout>
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnAskAI3"
+                                style="@style/Widget.Material3.Button.TonalButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="40dp"
+                                android:text="Ask AI"
+                                android:textAllCaps="false"
+                                android:textSize="12sp"
+                                android:textStyle="bold"
+                                android:textColor="@color/primary"
+                                app:backgroundTint="@color/primary_light"
+                                app:cornerRadius="10dp"
+                                app:icon="@drawable/ic_leaf_custom"
+                                app:iconSize="12sp"
+                                app:iconGravity="textStart"
+                                app:iconTint="@color/primary"
+                                android:paddingHorizontal="12dp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </RelativeLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

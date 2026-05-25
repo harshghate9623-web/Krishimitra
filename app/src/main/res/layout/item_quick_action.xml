@@ -13,6 +13,8 @@
         android:layout_height="72dp"
         android:clickable="true"
         android:focusable="true"
+        android:stateListAnimator="@animator/bounce_press"
+        app:cardBackgroundColor="?attr/colorSurface"
         app:cardCornerRadius="24dp"
         app:cardElevation="0dp"
         app:strokeWidth="1dp"

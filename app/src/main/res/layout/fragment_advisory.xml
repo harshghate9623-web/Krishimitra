@@ -1,370 +1,325 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/colorSurface">
+    android:background="@color/background">
 
-    <!-- ═══════════════════════════════════════════════════════════
-         TOP HEADER BAR (green gradient, fixed)
-    ════════════════════════════════════════════════════════════════ -->
-    <LinearLayout
-        android:id="@+id/headerBar"
+    <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?attr/colorPrimary"
-        android:orientation="vertical"
-        android:paddingStart="20dp"
-        android:paddingEnd="20dp"
-        android:paddingTop="16dp"
-        android:paddingBottom="0dp"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
+        android:background="@android:color/transparent"
+        app:elevation="0dp">
 
-        <!-- Brand + AI Badge row -->
         <RelativeLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_centerVertical="true"
-                android:text="@string/app_name"
-                android:textColor="#A5D6A7"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.05" />
-
-            <!-- AI+ Badge -->
-            <FrameLayout
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:layout_alignParentEnd="true"
-                android:layout_centerVertical="true">
-                <com.google.android.material.card.MaterialCardView
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
-                    app:cardBackgroundColor="#7B1FA2"
-                    app:cardCornerRadius="22dp"
-                    app:cardElevation="4dp">
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center"
-                        android:text="AI⁺"
-                        android:textColor="#FFFFFF"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-                </com.google.android.material.card.MaterialCardView>
-            </FrameLayout>
-        </RelativeLayout>
-
-        <!-- Title -->
-        <TextView
-            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:text="@string/ai_advisor_title"
-            android:textColor="#FFFFFF"
-            android:textSize="26sp"
-            android:textStyle="bold" />
+            android:paddingHorizontal="24dp"
+            android:paddingTop="32dp"
+            android:paddingBottom="16dp">
 
-        <!-- Farm Selector -->
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/farmSelectorLayout"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:hint="@string/select_farm_hint"
-            app:boxStrokeColor="#A5D6A7"
-            app:hintTextColor="#A5D6A7"
-            app:boxBackgroundColor="#33FFFFFF"
-            app:boxCornerRadiusTopStart="12dp"
-            app:boxCornerRadiusTopEnd="12dp"
-            app:boxCornerRadiusBottomStart="12dp"
-            app:boxCornerRadiusBottomEnd="12dp">
-
-            <AutoCompleteTextView
-                android:id="@+id/farmSelector"
+            <LinearLayout
+                android:id="@+id/headerTextLayout"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:inputType="none"
-                android:focusable="false"
-                android:textColor="#FFFFFF"
-                android:textColorHint="#A5D6A7"
-                android:textSize="14sp"
-                android:paddingTop="14dp"
-                android:paddingBottom="14dp"
-                android:contentDescription="@string/select_farm_hint" />
-        </com.google.android.material.textfield.TextInputLayout>
+                android:layout_toStartOf="@+id/aiBadgeCard"
+                android:orientation="vertical">
 
-        <!-- Crop info row -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:layout_marginBottom="16dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="28dp"
-                android:layout_height="28dp"
-                app:cardBackgroundColor="#A5D6A7"
-                app:cardCornerRadius="14dp"
-                app:cardElevation="0dp">
-                <ImageView
+                <TextView
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:padding="5dp"
-                    android:src="@drawable/ic_leaf"
-                    android:contentDescription="Crop icon"
-                    app:tint="#1B5E20" />
+                    android:layout_height="wrap_content"
+                    android:text="@string/advisory_title"
+                    android:textColor="@color/on_surface"
+                    android:textSize="28sp"
+                    android:textStyle="bold"
+                    android:letterSpacing="-0.02" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/ai_advisor_desc"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="15sp" />
+            </LinearLayout>
+
+            <!-- AI+ Badge — anchored to top-right, text wraps to its left -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/aiBadgeCard"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentEnd="true"
+                android:layout_alignParentTop="true"
+                app:cardBackgroundColor="@color/primary_light"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="6dp"
+                    android:text="@string/ai_plus_badge"
+                    android:textColor="@color/primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
             </com.google.android.material.card.MaterialCardView>
 
-            <TextView
-                android:id="@+id/tvCropDetailsAdvisory"
-                android:layout_width="0dp"
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginStart="10dp"
-                android:text="@string/loading_crop_info"
-                android:textColor="#FFFFFF"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+                android:layout_below="@id/headerTextLayout"
+                android:layout_marginTop="24dp"
+                app:cardBackgroundColor="@color/surface"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="2dp"
+                app:strokeWidth="0dp">
 
-    </LinearLayout>
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/farmSelectorLayout"
+                    style="@style/Widget.MaterialComponents.TextInputLayout.FilledBox.ExposedDropdownMenu"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="@string/select_farm_hint"
+                    app:boxBackgroundColor="@android:color/transparent"
+                    app:boxCollapsedPaddingTop="0dp"
+                    app:boxStrokeWidth="0dp"
+                    app:boxStrokeWidthFocused="0dp"
+                    app:hintTextColor="@color/primary">
 
-    <!-- ═══════════════════════════════════════════════════════════
-         SCROLLABLE BODY
-    ════════════════════════════════════════════════════════════════ -->
-    <ScrollView
+                    <AutoCompleteTextView
+                        android:id="@+id/farmSelector"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="none"
+                        android:focusable="false"
+                        android:textColor="@color/on_surface"
+                        android:textSize="15sp"
+                        android:background="@android:color/transparent" />
+                </com.google.android.material.textfield.TextInputLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+        </RelativeLayout>
+    </com.google.android.material.appbar.AppBarLayout>
+
+    <androidx.core.widget.NestedScrollView
         android:id="@+id/scrollViewAdvisory"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:clipToPadding="false"
-        android:paddingBottom="16dp"
-        android:fillViewport="true"
-        app:layout_constraintTop_toBottomOf="@id/headerBar"
-        app:layout_constraintBottom_toTopOf="@id/chatInputCard"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
+        android:layout_height="match_parent"
+        android:scrollbars="none"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingStart="20dp"
-            android:paddingEnd="20dp"
-            android:paddingTop="20dp"
-            android:paddingBottom="8dp">
+            android:paddingHorizontal="20dp"
+            android:paddingBottom="120dp"
+            android:layoutAnimation="@anim/layout_anim_slide_up"
+            android:clipToPadding="false">
 
-            <!-- ─── Progress section ─────────────────────────────── -->
-            <LinearLayout
+            <!-- Progress section Card -->
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:layout_marginTop="8dp"
+                app:cardBackgroundColor="@color/surface"
+                app:cardCornerRadius="28dp"
+                app:cardElevation="2dp"
+                app:strokeWidth="0dp">
 
-                <!-- Segmented bar -->
                 <LinearLayout
-                    android:id="@+id/progressBarsContainer"
-                    android:layout_width="0dp"
-                    android:layout_height="14dp"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="16dp"
-                    android:orientation="horizontal" />
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="24dp">
 
-                <!-- Circular progress -->
-                <FrameLayout
-                    android:id="@+id/progressCircleContainer"
-                    android:layout_width="80dp"
-                    android:layout_height="80dp">
+                    <RelativeLayout
+                        android:layout_width="100dp"
+                        android:layout_height="100dp"
+                        android:layout_marginEnd="20dp">
 
-                    <ProgressBar
-                        android:id="@+id/progressBarAdvisory"
-                        style="?android:attr/progressBarStyleHorizontal"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:progress="0"
-                        android:rotation="-90"
-                        android:progressDrawable="@drawable/circle_bg" />
-
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center"
-                        android:gravity="center"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/progress_label"
-                            android:textSize="8sp"
-                            android:textColor="?attr/colorOnSurfaceVariant" />
+                        <ProgressBar
+                            android:id="@+id/progressBarAdvisory"
+                            style="?android:attr/progressBarStyleHorizontal"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:progress="0"
+                            android:rotation="-90"
+                            android:progressDrawable="@drawable/circular_progress" />
 
                         <TextView
                             android:id="@+id/tvProgressValue"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_centerInParent="true"
                             android:text="0%"
-                            android:textSize="16sp"
+                            android:textSize="22sp"
                             android:textStyle="bold"
-                            android:textColor="?attr/colorPrimary" />
-                    </LinearLayout>
-                </FrameLayout>
-            </LinearLayout>
+                            android:textColor="@color/on_surface" />
+                    </RelativeLayout>
 
-            <!-- Plan metrics (Expected Yield) -->
-            <TextView
-                android:id="@+id/tvPlanMetrics"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="--"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="14sp"
-                android:lineSpacingExtra="2dp" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvCropDetailsAdvisory"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/active_plan_label"
+                            android:textColor="@color/primary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvPlanMetrics"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="Expected Harvest: --"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="15sp" />
+
+                        <LinearLayout
+                            android:id="@+id/progressBarsContainer"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:orientation="horizontal" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
             <!-- Phase title -->
             <TextView
                 android:id="@+id/tvPhaseTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:layout_marginBottom="4dp"
-                android:text="@string/loading_plan"
-                android:textColor="?attr/colorOnSurface"
-                android:textSize="20sp"
+                android:layout_marginTop="32dp"
+                android:text="@string/next_steps_title"
+                android:textColor="@color/on_surface"
+                android:textSize="22sp"
                 android:textStyle="bold" />
 
-            <!-- Loading indicator for AI plan generation -->
+            <!-- Loading indicator -->
             <LinearLayout
                 android:id="@+id/layoutPlanLoading"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
+                android:layout_marginTop="32dp"
                 android:gravity="center"
                 android:orientation="vertical"
                 android:visibility="gone"
                 tools:visibility="visible">
 
                 <ProgressBar
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:indeterminateTint="?attr/colorPrimary" />
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:indeterminateTint="@color/primary" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="@string/ai_generating_plan"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="14sp" />
+                    android:layout_marginTop="16dp"
+                    android:text="@string/tailoring_advisory"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="15sp" />
             </LinearLayout>
 
-            <!-- Task list (populated dynamically) -->
+            <!-- Task list -->
             <LinearLayout
                 android:id="@+id/taskListContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:layout_marginTop="12dp" />
+                android:layout_marginTop="20dp" />
 
-            <!-- ─── Inline Chat Response ───────────────────────── -->
+            <!-- Inline Chat Response -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/chatResponseCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="24dp"
                 android:visibility="gone"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="2dp"
-                app:strokeColor="?attr/colorOutline"
-                app:strokeWidth="1dp"
+                app:cardBackgroundColor="@color/surface_variant"
+                app:cardCornerRadius="24dp"
+                app:cardElevation="0dp"
                 tools:visibility="visible">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:padding="24dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/advisor_chat_title"
-                        android:textSize="13sp"
+                        android:text="@string/advisor_insight_title"
+                        android:textSize="12sp"
                         android:textStyle="bold"
-                        android:textColor="?attr/colorPrimary"
-                        android:layout_marginBottom="8dp" />
+                        android:letterSpacing="0.05"
+                        android:textColor="@color/primary"
+                        android:layout_marginBottom="12dp" />
 
                     <TextView
                         android:id="@+id/tvAdvisorResponse"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:textSize="14sp"
-                        android:lineSpacingExtra="4dp"
-                        android:textColor="?attr/colorOnSurface"
-                        android:visibility="gone"
-                        tools:text="KrishiMitra: Your crop plan looks good..."
-                        tools:visibility="visible" />
+                        android:textSize="16sp"
+                        android:lineSpacingMultiplier="1.4"
+                        android:textColor="@color/on_surface"
+                        tools:text="Based on current soil moisture, I recommend..." />
 
+                    <ProgressBar
+                        android:id="@+id/pbChatLoading"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginTop="16dp"
+                        android:indeterminateTint="@color/primary"
+                        android:visibility="gone"
+                        tools:visibility="visible" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
         </LinearLayout>
-    </ScrollView>
+    </androidx.core.widget.NestedScrollView>
 
-    <!-- ═══════════════════════════════════════════════════════════
-         CHAT INPUT (fixed at bottom)
-    ════════════════════════════════════════════════════════════════ -->
+    <!-- CHAT INPUT -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/chatInputCard"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_margin="12dp"
-        app:cardBackgroundColor="?attr/colorSurface"
+        android:layout_gravity="bottom"
+        android:layout_margin="20dp"
+        app:cardBackgroundColor="@color/surface"
         app:cardCornerRadius="32dp"
-        app:cardElevation="6dp"
-        app:strokeColor="?attr/colorOutline"
-        app:strokeWidth="1dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
+        app:cardElevation="8dp"
+        app:strokeWidth="0dp">
 
         <RelativeLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingStart="6dp"
-            android:paddingEnd="6dp"
-            android:paddingTop="4dp"
-            android:paddingBottom="4dp">
+            android:padding="8dp">
 
-            <!-- Orange AI icon -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/btnChatHistory"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:layout_centerVertical="true"
                 android:layout_marginStart="4dp"
-                app:cardBackgroundColor="#FFF3E0"
-                app:cardCornerRadius="19dp"
+                app:cardBackgroundColor="@color/primary_light"
+                app:cardCornerRadius="24dp"
                 app:cardElevation="0dp">
                 <ImageView
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:padding="8dp"
-                    android:src="@drawable/ic_leaf"
-                    android:contentDescription="Chat icon"
-                    app:tint="#F57C00" />
+                    android:padding="10dp"
+                    android:src="@drawable/ic_history_custom" />
             </com.google.android.material.card.MaterialCardView>
 
             <EditText
@@ -377,36 +332,33 @@
                 android:layout_centerVertical="true"
                 android:background="@android:color/transparent"
                 android:hint="@string/ask_advisor_hint"
-                android:paddingStart="12dp"
-                android:paddingEnd="8dp"
-                android:textSize="13sp"
-                android:textColor="?attr/colorOnSurface"
-                android:textColorHint="?attr/colorOnSurfaceVariant"
+                android:paddingStart="16dp"
+                android:paddingEnd="12dp"
+                android:textSize="15sp"
+                android:textColor="@color/on_surface"
+                android:textColorHint="@color/text_tertiary"
                 android:inputType="textMultiLine|textCapSentences"
                 android:imeOptions="actionSend"
-                android:maxLines="3" />
+                android:maxLines="4" />
 
-            <!-- Send button -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/btnSendMessage"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:layout_alignParentEnd="true"
                 android:layout_centerVertical="true"
                 android:layout_marginEnd="4dp"
-                app:cardBackgroundColor="?attr/colorPrimary"
-                app:cardCornerRadius="19dp"
+                app:cardBackgroundColor="@color/primary"
+                app:cardCornerRadius="24dp"
                 app:cardElevation="2dp">
                 <ImageView
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:padding="10dp"
+                    android:padding="12dp"
                     android:src="@android:drawable/ic_menu_send"
-                    android:contentDescription="Send message"
-                    app:tint="#FFFFFF" />
+                    app:tint="@color/white" />
             </com.google.android.material.card.MaterialCardView>
-
         </RelativeLayout>
     </com.google.android.material.card.MaterialCardView>
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

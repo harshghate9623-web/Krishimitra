@@ -22,7 +22,8 @@ import java.util.Locale
  * Adapter for detection history list.
  */
 class HistoryAdapter(
-    private val onItemClick: (DetectionHistory) -> Unit
+    private val onItemClick: (DetectionHistory) -> Unit,
+    private val onDeleteClick: (DetectionHistory) -> Unit
 ) : ListAdapter<DetectionHistory, HistoryAdapter.ViewHolder>(DIFF_CALLBACK) {
 
     companion object {
@@ -41,6 +42,7 @@ class HistoryAdapter(
         private val tvMode: TextView? = view.findViewById(R.id.tvMode)
         private val statusBadge: TextView = view.findViewById(R.id.statusBadge)
         private val ivThumbnail: ImageView = view.findViewById(R.id.ivThumbnail)
+        private val btnDelete: ImageView = view.findViewById(R.id.btnDelete)
 
         fun bind(item: DetectionHistory) {
             val context = itemView.context
@@ -84,6 +86,7 @@ class HistoryAdapter(
                     .into(ivThumbnail)
             }
             itemView.setOnClickListener { onItemClick(item) }
+            btnDelete.setOnClickListener { onDeleteClick(item) }
         }
     }
 

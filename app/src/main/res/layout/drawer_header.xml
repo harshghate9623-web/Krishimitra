@@ -3,46 +3,46 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="200dp"
-    android:background="?attr/colorPrimary"
+    android:layout_height="wrap_content"
+    android:background="?android:attr/colorBackground"
     android:orientation="vertical"
     android:gravity="center"
-    android:padding="16dp">
+    android:paddingTop="48dp"
+    android:paddingBottom="24dp"
+    android:paddingHorizontal="24dp">
 
-    <!--
-        ✅ contentDescription added — was missing
-        ✅ background changed from hardcoded "#E8F5E9" to transparent
-           (the dark green header provides contrast already)
-    -->
+    <!-- Circular profile photo with subtle outline ring -->
     <com.google.android.material.imageview.ShapeableImageView
         android:id="@+id/ivUserProfile"
-        android:layout_width="90dp"
-        android:layout_height="90dp"
-        android:src="@drawable/ic_profile"
-        android:padding="4dp"
+        android:layout_width="88dp"
+        android:layout_height="88dp"
+        android:src="@drawable/ic_profile_custom"
         android:scaleType="centerCrop"
         android:clickable="true"
         android:focusable="true"
-        android:contentDescription="Tap to change profile photo"
+        android:contentDescription="@string/desc_change_photo"
         app:shapeAppearanceOverlay="@style/CircleImage" />
 
+    <!-- Full name — bold, dark -->
     <TextView
         android:id="@+id/tvUserNameDrawer"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textColor="@android:color/white"
-        android:layout_marginTop="12dp"
+        android:textColor="?attr/colorOnSurface"
+        android:layout_marginTop="14dp"
         android:textSize="18sp"
         android:textStyle="bold"
-        android:text="User Name" />
+        android:letterSpacing="-0.01"
+        android:text="@string/loading" />
 
+    <!-- Email / subtitle — muted -->
     <TextView
         android:id="@+id/tvUserEmailDrawer"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textColor="#CCE8F4"
-        android:layout_marginTop="2dp"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:layout_marginTop="4dp"
         android:textSize="13sp"
-        android:text="farmer@email.com" />
+        android:text="@string/loading" />
 
 </LinearLayout>

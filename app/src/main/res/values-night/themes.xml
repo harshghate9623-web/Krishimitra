@@ -1,25 +1,47 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme. -->
     <style name="Base.Theme.KrishiMitra" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your dark theme here. -->
-        <item name="colorPrimary">@color/primary_night</item>
-        <item name="colorOnPrimary">@color/on_primary_night</item>
-        <item name="colorPrimaryContainer">@color/primary_dark_night</item>
-        <item name="colorOnPrimaryContainer">@color/primary_night</item>
+        <!-- Dark theme — keeps green primary for buttons/accents -->
+        <item name="colorPrimary">#7CB87A</item>
+        <item name="colorOnPrimary">#1A2E1A</item>
+        <item name="colorPrimaryContainer">#2A4A2A</item>
+        <item name="colorOnPrimaryContainer">#B8D8B6</item>
 
-        <item name="colorSecondary">@color/secondary_night</item>
-        <item name="colorOnSecondary">@color/primary_dark_night</item>
+        <item name="colorSecondary">#89C788</item>
+        <item name="colorOnSecondary">#1A2E1A</item>
 
         <item name="colorTertiary">@color/accent_warm</item>
         <item name="colorOnTertiary">@color/white</item>
 
-        <item name="android:windowBackground">@color/background_night</item>
-        <item name="android:colorBackground">@color/background_night</item>
-        <item name="colorSurface">@color/surface_night</item>
-        <item name="colorOnSurface">@color/on_surface_night</item>
-        <item name="colorSurfaceVariant">@color/border_night</item>
-        <item name="colorOnSurfaceVariant">@color/text_secondary_night</item>
+        <!-- Dark background -->
+        <item name="android:windowBackground">#0F172A</item>
+        <item name="android:colorBackground">#0F172A</item>
+        <item name="colorSurface">#1E293B</item>
+        <item name="colorOnSurface">#F1F5F9</item>
+        <item name="colorSurfaceVariant">#334155</item>
+        <item name="colorOnSurfaceVariant">#94A3B8</item>
+        <item name="colorOutlineVariant">#475569</item>
 
-        <item name="android:statusBarColor">@color/background_night</item>
+        <item name="android:statusBarColor">#0F172A</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="m">false</item>
+
+        <!-- Global Font Setting -->
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="fontFamily">@font/inter</item>
+
+        <!-- Keep pill styles for dark mode -->
+        <item name="textInputStyle">@style/Widget.App.TextInputLayout.Dark</item>
+        <item name="materialButtonStyle">@style/Widget.App.Button</item>
+    </style>
+
+    <!-- Dark TextInput style: green stroke, pill shape -->
+    <style name="Widget.App.TextInputLayout.Dark" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+        <item name="boxCornerRadiusTopStart">50dp</item>
+        <item name="boxCornerRadiusTopEnd">50dp</item>
+        <item name="boxCornerRadiusBottomStart">50dp</item>
+        <item name="boxCornerRadiusBottomEnd">50dp</item>
+        <item name="boxStrokeColor">#7CB87A</item>
+        <item name="hintTextColor">#7CB87A</item>
+        <item name="boxBackgroundColor">#1E293B</item>
     </style>
 </resources>

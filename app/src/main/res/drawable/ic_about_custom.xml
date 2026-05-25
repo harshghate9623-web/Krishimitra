@@ -1,0 +1,27 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="512dp"
+    android:height="512dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <!-- Background Circle (Cyan) -->
+    <path
+        android:fillColor="#2AB5D3"
+        android:pathData="M256,256m-256,0a256,256 0,1 1,512 0a256,256 0,1 1,-512 0" />
+
+    <!-- Simplified Info 'i' (White) -->
+    <!-- Dot -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M256,128m-40,0a40,40 0,1 1,80 0a40,40 0,1 1,-80 0" />
+
+    <!-- Body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M216,200h80v184h-80z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M192,384h128v32h-128z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M192,200h96v32h-96z" />
+</vector>
