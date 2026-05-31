@@ -101,6 +101,12 @@ class NewsFragment : Fragment() {
 
         sharedViewModel = ViewModelProvider(requireActivity())[SharedFarmViewModel::class.java]
 
+        sharedViewModel.selectedCropName.observe(viewLifecycleOwner) { crop ->
+            if (isYourCropActive && marketFilterLayout?.visibility == View.VISIBLE) {
+                fetchMarketRates()
+            }
+        }
+
         recyclerView = view.findViewById(R.id.recyclerViewUpdates)
         tvHeaderTitle = view.findViewById(R.id.tvHeaderTitle)
         tvHeaderSubtitle = view.findViewById(R.id.tvHeaderSubtitle)
@@ -444,7 +450,7 @@ class NewsFragment : Fragment() {
 
         // Determine commodity filter based on active sub-tab
         val commodityFilter: String? = if (isYourCropActive) {
-            val crop = sharedViewModel.selectedCropName
+            val crop = sharedViewModel.selectedCropName.value
             if (crop.isNullOrBlank()) {
                 // No current crop set — show message
                 progressBar?.visibility = View.GONE

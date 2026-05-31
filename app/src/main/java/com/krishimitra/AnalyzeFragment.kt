@@ -71,6 +71,7 @@ class AnalyzeFragment : Fragment() {
     private var selectedBitmap: Bitmap? = null
     private var photoUri: Uri? = null
     private var lastDetectedDisease: String? = null
+    private var selectedCrop: String? = null
 
     private val isClassifying = AtomicBoolean(false)
     private val TAG = "AnalyzeFragment"
@@ -108,6 +109,11 @@ class AnalyzeFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+        selectedCrop = arguments?.getString(ARG_CROP_NAME)
+        selectedCrop?.let { crop ->
+            view.findViewById<TextView>(R.id.tvAnalyzeHeader)?.text = getString(R.string.upload_analysis_crop_format, crop)
+        }
 
         database = AppDatabase.getDatabase(requireContext())
         classifier = TFLiteClassifier.create(requireContext())
@@ -283,7 +289,14 @@ class AnalyzeFragment : Fragment() {
 
             isClassifying.set(true)
             val results = withContext(Dispatchers.Default) {
-                try { localClassifier.classifyTop3(bitmap) }
+                try {
+                    val crop = selectedCrop
+                    if (crop != null) {
+                        localClassifier.classifyTop3ForCrop(bitmap, crop)
+                    } else {
+                        localClassifier.classifyTop3(bitmap)
+                    }
+                }
                 catch (e: Exception) { null }
                 finally {
                     isClassifying.set(false)
@@ -395,12 +408,17 @@ class AnalyzeFragment : Fragment() {
                         confidence = confidence.toDouble(),
                         timestamp = System.currentTimeMillis(),
                         mode = DetectionMode.UPLOAD,
-                        cropName = "Unknown",
+                        cropName = selectedCrop ?: extractCropName(disease),
                         imageUri = photoUri?.toString()
                     )
                 )
             } catch (e: Exception) { Log.e(TAG, "History save failed") }
         }
+    }
+
+    private fun extractCropName(label: String): String {
+        val idx = label.indexOf(" - ")
+        return if (idx > 0) label.substring(0, idx).trim() else label
     }
 
     private fun showLoading(show: Boolean) {
@@ -425,6 +443,18 @@ class AnalyzeFragment : Fragment() {
     private fun showToast(message: String) {
         if (isAdded) {
             Toast.makeText(requireContext().applicationContext, message, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    companion object {
+        private const val ARG_CROP_NAME = "arg_crop_name"
+
+        fun newInstance(cropName: String?): AnalyzeFragment {
+            return AnalyzeFragment().apply {
+                arguments = Bundle().apply {
+                    putString(ARG_CROP_NAME, cropName)
+                }
+            }
         }
     }
 }

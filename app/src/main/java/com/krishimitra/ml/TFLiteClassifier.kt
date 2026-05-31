@@ -91,6 +91,76 @@ class TFLiteClassifier private constructor(
         minConfidence: Float = 0.01f
     ): List<ClassificationResult> = classifyTop(bitmap, topK, minConfidence)
 
+    /**
+     * Classify a bitmap and return top K predictions, filtered to only include
+     * diseases belonging to the specified crop.
+     *
+     * This is used by the AR scanner when the user has pre-selected a crop,
+     * eliminating cross-crop misclassifications (e.g., a Tomato leaf being
+     * detected as "Chili - Yellowish").
+     *
+     * ✅ RE-NORMALIZATION:
+     * The raw softmax output distributes probability across ALL 136 classes.
+     * When we filter to just one crop (e.g., 10 Tomato classes), their raw
+     * confidences are tiny fractions of the full distribution. We re-normalize
+     * so confidences are relative within the crop's disease subset.
+     * Example: raw 12% Tomato class → normalized 48% (if Tomato total = 25%).
+     *
+     * @param bitmap Input image
+     * @param cropName Crop to filter for (e.g., "Tomato", "Rice")
+     * @param topK Maximum results to return (default 3)
+     * @param minConfidence Minimum confidence threshold after re-normalization (default 0.01)
+     * @return List<ClassificationResult> filtered to cropName, re-normalized, sorted by confidence
+     */
+    fun classifyTop3ForCrop(
+        bitmap: Bitmap,
+        cropName: String,
+        topK: Int = 3,
+        minConfidence: Float = 0.01f
+    ): List<ClassificationResult> {
+        // Run full classification on all classes
+        val allResults = classifyTop(bitmap, topK = labels.size, minConfidence = 0f)
+
+        // Filter to only keep labels that start with the selected crop prefix
+        // Labels are in "Crop - Disease" format (e.g., "Tomato - Ageti Jhulsa")
+        val cropPrefix = "$cropName - "
+        val cropResults = allResults
+            .filter { it.label.startsWith(cropPrefix, ignoreCase = true) ||
+                      it.label.equals(cropName, ignoreCase = true) }
+
+        Log.d(TAG, "classifyTop3ForCrop: cropName=$cropName, cropPrefix='$cropPrefix', allResults.size=${allResults.size}, cropResults.size=${cropResults.size}")
+
+        if (cropResults.isEmpty()) {
+            Log.w(TAG, "classifyTop3ForCrop: No crop results found for $cropName")
+            return emptyList()
+        }
+
+        // Re-normalize confidences within the crop's disease subset.
+        // Raw softmax spreads probability across 136 classes; after filtering
+        // to ~10 crop classes their raw values are too low to trigger UI thresholds.
+        // Re-normalizing makes them relative within the crop (sum to ~1.0).
+        val totalConf = cropResults.sumOf { it.confidence.toDouble() }.toFloat()
+        Log.d(TAG, "classifyTop3ForCrop: totalConf of crop results = $totalConf")
+
+        val normalized = if (totalConf > 0f) {
+            cropResults.map { it.copy(confidence = it.confidence / totalConf) }
+        } else {
+            cropResults
+        }
+
+        val filtered = normalized
+            .filter { it.confidence >= minConfidence }
+            .sortedByDescending { it.confidence }
+            .take(topK)
+
+        Log.d(TAG, "classifyTop3ForCrop: final filtered results size = ${filtered.size}")
+        for ((idx, res) in filtered.withIndex()) {
+            Log.d(TAG, "  [$idx] label='${res.label}', confidence=${res.confidence}")
+        }
+
+        return filtered
+    }
+
     // ══════════════════════════════════════════════════════���══════════════════
     // PRIVATE INFERENCE
     // ═════════════════════════════════════════════════════════════════════════
@@ -119,13 +189,15 @@ class TFLiteClassifier private constructor(
                 val scale = outputQuantParams?.first ?: 1f
                 val zeroPoint = outputQuantParams?.second ?: 0
                 confidences = FloatArray(labels.size) { i ->
-                    ((output[0][i].toInt() and 0xFF) - zeroPoint) * scale
+                    maxOf(0f, ((output[0][i].toInt() and 0xFF) - zeroPoint) * scale)
                 }
             } else {
                 // ✅ FLOAT32 output
                 val output = Array(1) { FloatArray(labels.size) }
                 interpreter.run(inputBuffer, output)
-                confidences = output[0]
+                confidences = FloatArray(labels.size) { i ->
+                    maxOf(0f, output[0][i])
+                }
             }
             confidences
         } catch (e: Exception) {
@@ -162,12 +234,19 @@ class TFLiteClassifier private constructor(
                 conf1
             }
 
-            // ✅ Parse output and sort by confidence
+            // ✅ Parse output, apply bias correction, and sort by confidence
             confidences
                 .mapIndexed { index, confidence ->
+                    val label = labels.getOrElse(index) { "Unknown" }
+                    // Apply bias correction to Chili/Chilli classes to suppress false-positive bias
+                    val adjustedConfidence = if (label.contains("Chili", ignoreCase = true) || label.contains("Chilli", ignoreCase = true)) {
+                        confidence * CHILI_BIAS_FACTOR
+                    } else {
+                        confidence
+                    }
                     ClassificationResult(
-                        label = labels.getOrElse(index) { "Unknown" },
-                        confidence = confidence,
+                        label = label,
+                        confidence = maxOf(0f, adjustedConfidence),
                         index = index
                     )
                 }
@@ -452,6 +531,8 @@ class TFLiteClassifier private constructor(
         // ── Constants ─────────────────────────────────────────────────────────
         private const val TAG = "TFLiteClassifier"
         private const val MODEL_FILE = "plant_disease_int8.tflite"
+        // Calibration factor to suppress false-positive bias for Chilli classes
+        private const val CHILI_BIAS_FACTOR = 0.5f
         private const val LABELS_FILE = "labels.txt"
         private const val INPUT_SIZE = 224  // Model expects 224×224 images
         private const val CHANNELS = 3      // RGB

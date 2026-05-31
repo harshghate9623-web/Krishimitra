@@ -173,6 +173,23 @@
     <string name="desc_back_button">Navigate back</string>
 
     <!-- ===================================================
+         CROP SELECTION SCREEN STRINGS
+         =================================================== -->
+    <string name="select_your_crop">Select Your Crop</string>
+    <string name="crop_select_subtitle">Choose the plant you want to analyze for diseases</string>
+    <string name="lets_analyze">Let\'s Analyze 🌿</string>
+    <string name="select_crop_first">Please select a crop first</string>
+    <string name="crop_select_tip">Selecting your crop helps the AI focus on the right diseases and give more accurate results.</string>
+    <string name="ar_scan_crop_format">AR Scan — %1$s</string>
+    <string name="no_disease_for_crop">No disease detected for %1$s</string>
+    <string name="crop_hint">Choose crop…</string>
+    <string name="desc_crop_select_illustration">Crop selection illustration</string>
+    <string name="upload_crop_select_title">Upload &amp; Analyze</string>
+    <string name="upload_crop_select_subtitle">Select the crop you want to analyze or click No Idea if you are not sure</string>
+    <string name="no_idea">No Idea 🔍</string>
+    <string name="upload_analysis_crop_format">Upload Analysis — %1$s</string>
+
+    <!-- ===================================================
          NEWS & MARKET STRINGS
          =================================================== -->
     <string name="agri_updates">Agri Updates</string>

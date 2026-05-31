@@ -176,7 +176,7 @@ class HomeFragment : Fragment() {
             (requireActivity() as? MainActivity)?.navigateToNews("schemes")
         }
         btnQuickUpload?.setOnClickListener {
-            (requireActivity() as? MainActivity)?.loadFragment(AnalyzeFragment())
+            (requireActivity() as? MainActivity)?.loadFragment(UploadCropSelectFragment())
         }
         btnQuickAnalyzeHistory?.setOnClickListener {
             (requireActivity() as? MainActivity)?.loadFragment(HistoryFragment())
@@ -188,7 +188,7 @@ class HomeFragment : Fragment() {
             (requireActivity() as? MainActivity)?.navigateToNews("news")
         }
         tvSeeAllMarket?.setOnClickListener {
-            (requireActivity() as? MainActivity)?.switchTab(R.id.nav_market)
+            (requireActivity() as? MainActivity)?.switchTab(R.id.nav_market_container)
         }
         tvSeeAllNews?.setOnClickListener {
             (requireActivity() as? MainActivity)?.navigateToNews("news")
@@ -311,7 +311,7 @@ class HomeFragment : Fragment() {
         tvFarmSize?.text = farm["size"]?.toString() ?: "0"
         
         // Share crop name with other fragments (e.g., Market tab)
-        sharedViewModel.selectedCropName = cropName.takeIf { it != getString(R.string.unknown_crop) }
+        sharedViewModel.selectedCropName.value = cropName.takeIf { it != getString(R.string.unknown_crop) }
         
         val location = farm["location"]?.toString() ?: getString(R.string.unknown_crop)
         tvFarmLocationDetail?.text = location

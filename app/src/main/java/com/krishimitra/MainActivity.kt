@@ -82,7 +82,7 @@ class MainActivity : AppCompatActivity() {
     @OptIn(ExperimentalGetImage::class)
     private fun initializeFragments() {
         val homeFragment = HomeFragment()
-        val arFragment = ARLiveFragment()
+        val cropSelectFragment = CropSelectFragment()
         val aiFragment = AIAskFragment()
         val newsFragment = NewsFragment()
         val advisoryFragment = AdvisoryFragment()
@@ -91,7 +91,7 @@ class MainActivity : AppCompatActivity() {
             add(R.id.fragmentContainer, advisoryFragment, TAG_ADVISORY).hide(advisoryFragment)
             add(R.id.fragmentContainer, newsFragment, TAG_MARKET).hide(newsFragment)
             add(R.id.fragmentContainer, aiFragment, TAG_AI).hide(aiFragment)
-            add(R.id.fragmentContainer, arFragment, TAG_AR).hide(arFragment)
+            add(R.id.fragmentContainer, cropSelectFragment, TAG_AR).hide(cropSelectFragment)
             add(R.id.fragmentContainer, homeFragment, TAG_HOME)
             commit()
         }
@@ -330,5 +330,26 @@ class MainActivity : AppCompatActivity() {
     fun navigateToNews(type: String) {
         val fragment = NewsFragment().apply { arguments = Bundle().apply { putString("type", type) } }
         loadFragment(fragment, addToBackStack = true)
+    }
+
+    /**
+     * Opens the AR Live camera scanner pre-filtered to the selected crop.
+     * Called by CropSelectFragment after the user picks a crop.
+     * The ARLiveFragment is pushed onto the back stack so pressing Back
+     * returns to the crop selection screen.
+     */
+    @OptIn(ExperimentalGetImage::class)
+    fun openARWithCrop(cropName: String) {
+        val arFragment = ARLiveFragment.newInstance(cropName)
+        loadFragment(arFragment, addToBackStack = true)
+    }
+
+    /**
+     * Opens the AnalyzeFragment scanner pre-filtered to the selected crop (if provided).
+     * Called by UploadCropSelectFragment after the user picks a crop or clicks No Idea.
+     */
+    fun openAnalyzeWithCrop(cropName: String?) {
+        val analyzeFragment = AnalyzeFragment.newInstance(cropName)
+        loadFragment(analyzeFragment, addToBackStack = true)
     }
 }

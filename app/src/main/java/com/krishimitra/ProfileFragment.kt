@@ -141,7 +141,7 @@ class ProfileFragment : Fragment() {
                     if (response.isSuccessful &&
                         response.body() != null
                     ) {
-                        displayFarms(response.body()!!)
+                        displayFarms(response.body()!!, uid)
                     }
                 }
 
@@ -156,7 +156,8 @@ class ProfileFragment : Fragment() {
     }
 
     private fun displayFarms(
-        farms: List<FarmResponse>
+        farms: List<FarmResponse>,
+        uid: Long
     ) {
 
         val container = farmsContainer ?: return
@@ -201,6 +202,10 @@ class ProfileFragment : Fragment() {
 
             farmView.findViewById<MaterialButton>(R.id.btnEditFarmIndividual).setOnClickListener {
                 updateSingleFarm(farmView)
+            }
+
+            farmView.findViewById<MaterialButton>(R.id.btnDeleteFarmIndividual).setOnClickListener {
+                confirmDeleteFarm(farm.id, farm.name, uid)
             }
 
             container.addView(farmView)
@@ -344,6 +349,7 @@ class ProfileFragment : Fragment() {
 
         val dialogView = LayoutInflater.from(requireContext()).inflate(R.layout.item_farm_input, null)
         dialogView.findViewById<View>(R.id.btnEditFarmIndividual).visibility = View.GONE
+        dialogView.findViewById<View>(R.id.btnDeleteFarmIndividual).visibility = View.GONE
         dialogView.findViewById<TextView>(R.id.tvFarmLabel).text = getString(R.string.farm_details_label)
 
         val etFarmName = dialogView.findViewById<TextInputEditText>(R.id.etFarmName)
@@ -381,6 +387,8 @@ class ProfileFragment : Fragment() {
                     override fun onResponse(call: Call<String>, response: Response<String>) {
                         if (response.isSuccessful) {
                             showToast("Farm added successfully")
+                            // Invalidate advisory cache so Advisory tab re-fetches all farms
+                            advisoryViewModel.isInitialized = false
                             loadFarms(uid) // Refresh the list
                         } else {
                             setLoading(false)
@@ -396,6 +404,48 @@ class ProfileFragment : Fragment() {
             }
             .setNegativeButton("Cancel", null)
             .show()
+    }
+
+    private fun confirmDeleteFarm(farmId: Long, farmName: String, uid: Long) {
+        android.app.AlertDialog.Builder(requireContext())
+            .setTitle("Delete Farm")
+            .setMessage("Are you sure you want to delete the farm \"$farmName\"?")
+            .setPositiveButton("Delete") { _, _ ->
+                deleteFarm(farmId, farmName, uid)
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun deleteFarm(farmId: Long, farmName: String, uid: Long) {
+        setLoading(true)
+        RetrofitClient.api.deleteFarm(farmId).enqueue(object : Callback<String> {
+            override fun onResponse(call: Call<String>, response: Response<String>) {
+                if (!isAdded) return
+                setLoading(false)
+                if (response.isSuccessful) {
+                    showToast("Farm deleted successfully")
+                    invalidateAdvisoryCache(farmId, farmName)
+                    
+                    // Clear task completion prefs for this farm
+                    requireContext()
+                        .getSharedPreferences("AdvisoryTasks", Context.MODE_PRIVATE)
+                        .edit()
+                        .remove("advisory_tasks_$farmId")
+                        .apply()
+                        
+                    loadFarms(uid)
+                } else {
+                    showToast("Failed to delete farm")
+                }
+            }
+
+            override fun onFailure(call: Call<String>, t: Throwable) {
+                if (!isAdded) return
+                setLoading(false)
+                showToast(t.message ?: "Failed to delete farm")
+            }
+        })
     }
 
     private fun setLoading(

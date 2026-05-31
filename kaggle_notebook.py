@@ -99,10 +99,13 @@ for p in crop_folders:
                          if f.suffix.lower() in ('.jpg','.jpeg','.png','.bmp')])
         print(f"         ├── {d.name}: {img_count} images")
 
-# ---------- Flatten into Crop___Disease symlinked structure ----------
+# ---------- Flatten and Balance dataset (via file-level symlinks) ----------
 # Keras image_dataset_from_directory needs a single-level class folder layout.
-# Our dataset is Crop/Disease/images (two levels), so we create symlinks:
-#   /kaggle/working/flat_dataset/Crop___Disease → original disease folder
+# We map each Crop/Disease category to flat_dataset/Crop___Disease.
+# To prevent class imbalance bias (e.g. towards Chilli), we apply exact class balancing:
+# - If a class has > TARGET_SAMPLES_PER_CLASS, we randomly select TARGET_SAMPLES_PER_CLASS images.
+# - If a class has < TARGET_SAMPLES_PER_CLASS, we duplicate symlinks to reach TARGET_SAMPLES_PER_CLASS.
+# This ensures every crop/disease has exactly equal representation in training and validation.
 
 FLAT_DIR = '/kaggle/working/flat_dataset'
 flat_path = Path(FLAT_DIR)
@@ -111,24 +114,50 @@ if flat_path.exists():
     shutil.rmtree(flat_path)
 os.makedirs(flat_path, exist_ok=True)
 
+TARGET_SAMPLES_PER_CLASS = 600
 total_classes = 0
 total_images = 0
+
 for crop_dir in crop_folders:
     for disease_dir in sorted(crop_dir.iterdir()):
         if not disease_dir.is_dir():
             continue
-        # Create a clean class name: "Apple___Apple_scab"
+        
         class_name = f"{crop_dir.name}___{disease_dir.name}"
         link_path = flat_path / class_name
-        os.symlink(str(disease_dir), str(link_path))
-        img_count = len([f for f in disease_dir.iterdir()
-                         if f.suffix.lower() in ('.jpg','.jpeg','.png','.bmp')])
+        os.makedirs(link_path, exist_ok=True)
+        
+        # Get list of all original images
+        img_files = sorted([f for f in disease_dir.iterdir()
+                            if f.suffix.lower() in ('.jpg', '.jpeg', '.png', '.bmp')])
+        num_orig = len(img_files)
+        if num_orig == 0:
+            continue
+            
+        # Select exactly TARGET_SAMPLES_PER_CLASS files
+        if num_orig >= TARGET_SAMPLES_PER_CLASS:
+            # Undersample: randomly select target number without replacement
+            selected_files = np.random.choice(img_files, size=TARGET_SAMPLES_PER_CLASS, replace=False)
+        else:
+            # Oversample: keep all original and duplicate some
+            selected_files = list(img_files)
+            copies_needed = TARGET_SAMPLES_PER_CLASS - num_orig
+            for i in range(copies_needed):
+                selected_files.append(img_files[i % num_orig])
+                
+        # Create symlinks in the flat directory
+        for idx, f in enumerate(selected_files):
+            # If duplicated, give unique filenames to avoid collision
+            link_name = f"balanced_{idx}_{f.name}"
+            os.symlink(str(f), str(link_path / link_name))
+            
+        final_count = len(list(link_path.iterdir()))
         total_classes += 1
-        total_images += img_count
+        total_images += final_count
 
-print(f"\n✅ Flattened dataset created at: {FLAT_DIR}")
+print(f"\n✅ Balanced dataset created at: {FLAT_DIR}")
 print(f"   Total classes: {total_classes}")
-print(f"   Total images : {total_images}")
+print(f"   Total images : {total_images} (exactly {TARGET_SAMPLES_PER_CLASS} per class)")
 
 train_dir = FLAT_DIR
 val_dir = None  # Will split from training data
@@ -160,7 +189,7 @@ fig, ax = plt.subplots(figsize=(12, 10))
 colors = plt.cm.viridis(np.linspace(0.2, 0.9, len(counts_df)))
 ax.barh(counts_df['Class'], counts_df['Count'], color=colors)
 ax.set_xlabel('Number of Images', fontsize=12)
-ax.set_title('Class Distribution in Training Set', fontsize=14, fontweight='bold')
+ax.set_title('Class Distribution in Balanced Training Set', fontsize=14, fontweight='bold')
 plt.tight_layout()
 plt.savefig('class_distribution.png', dpi=100)
 plt.show()
@@ -171,58 +200,6 @@ print(f"Min class size: {min(class_counts.values())}")
 print(f"Max class size: {max(class_counts.values())}")
 print(f"Mean class size: {np.mean(list(class_counts.values())):.0f}")
 print(f"Imbalance ratio: {max(class_counts.values())/max(1,min(class_counts.values())):.2f}")
-
-# --- Oversample minority classes to reduce imbalance ---
-# Classes with very few images (<MIN_SAMPLES) get copies to reach MIN_SAMPLES.
-# This is OFFLINE oversampling — actual augmentation happens later in the pipeline.
-MIN_SAMPLES = 200
-
-# Since train_dir uses symlinks to the read-only input, we need to convert
-# symlinked classes that need oversampling into real directories with copies.
-minority_classes = {cls: cnt for cls, cnt in class_counts.items() if cnt < MIN_SAMPLES}
-print(f"\n⚠️  {len(minority_classes)} classes have < {MIN_SAMPLES} images — oversampling...")
-
-for cls, count in minority_classes.items():
-    cls_dir = Path(train_dir) / cls
-    # Read all original image paths (following symlink)
-    orig_files = [cls_dir / f for f in os.listdir(cls_dir)
-                  if f.lower().endswith(('.jpg','.jpeg','.png','.bmp'))]
-    if not orig_files:
-        continue
-
-    # Replace symlink with a real directory containing copies
-    real_target = cls_dir.resolve()
-    os.unlink(cls_dir)           # remove symlink
-    os.makedirs(cls_dir)         # create real dir
-
-    # Copy original files
-    for f in real_target.iterdir():
-        if f.suffix.lower() in ('.jpg','.jpeg','.png','.bmp'):
-            shutil.copy2(str(f), str(cls_dir / f.name))
-
-    # Duplicate until we reach MIN_SAMPLES
-    existing = [f for f in cls_dir.iterdir()]
-    copies_needed = MIN_SAMPLES - len(existing)
-    for i in range(copies_needed):
-        src = existing[i % len(existing)]
-        dst = cls_dir / f"oversample_{i}_{src.name}"
-        shutil.copy2(str(src), str(dst))
-
-    new_count = len(list(cls_dir.iterdir()))
-    print(f"  {cls}: {count} → {new_count}")
-
-# Recount after oversampling
-for cls in class_names:
-    cls_path = os.path.join(train_dir, cls)
-    class_counts[cls] = len([f for f in os.listdir(cls_path)
-                             if f.lower().endswith(('.jpg','.jpeg','.png','.bmp'))])
-
-total_images_new = sum(class_counts.values())
-new_ratio = max(class_counts.values()) / max(1, min(class_counts.values()))
-print(f"\n✅ After oversampling:")
-print(f"   Total images : {total_images} → {total_images_new}")
-print(f"   Min class    : {min(class_counts.values())}")
-print(f"   Imbalance    : 556.52 → {new_ratio:.2f}")
 
 # %% --- CELL 5: Sample Image Visualization ---
 fig, axes = plt.subplots(4, 5, figsize=(16, 13))
@@ -311,10 +288,57 @@ def load_datasets():
 
 train_ds, val_ds = load_datasets()
 
+def leaf_feature_enhancement(images):
+    """
+    Enhance Color, Texture, Lesion, and Vein features to match Android app pre-processing.
+    1. YUV Contrast Stretching: enhances disease spot colors and leaf color variations.
+    2. Laplacian Sharpening: sharpens lesion boundaries, spots, veins, and textures.
+    """
+    # 1. YUV Adaptive Contrast Stretching
+    images_normalized = images / 255.0
+    yuv = tf.image.rgb_to_yuv(images_normalized)
+    y, u, v = tf.split(yuv, 3, axis=-1)
+    
+    # Calculate stats per image in the batch
+    mean_y = tf.reduce_mean(y, axis=[1, 2, 3], keepdims=True)
+    std_y = tf.math.reduce_std(y, axis=[1, 2, 3], keepdims=True)
+    min_y = tf.reduce_min(y, axis=[1, 2, 3], keepdims=True)
+    max_y = tf.reduce_max(y, axis=[1, 2, 3], keepdims=True)
+    range_y = max_y - min_y
+    
+    # Stretched Y
+    stretched_y = (y - min_y) / (range_y + 1e-5)
+    # Soft blend: 60% stretched, 40% original
+    blended_y = 0.6 * stretched_y + 0.4 * y
+    
+    # Conditionally apply stretch only if Y channel std < 30/255 (~0.117) or mean outside [75/255, 180/255] (~0.294, ~0.706)
+    cond = (std_y < 0.117) | (mean_y < 0.294) | (mean_y > 0.706)
+    new_y = tf.where(cond, blended_y, y)
+    
+    # Reconstruct RGB
+    yuv_enhanced = tf.concat([new_y, u, v], axis=-1)
+    rgb_enhanced = tf.image.yuv_to_rgb(yuv_enhanced) * 255.0
+    
+    # 2. Laplacian Soft Sharpening (separate channels)
+    sharpen_kernel = tf.constant([
+        [ 0.0, -0.2,  0.0],
+        [-0.2,  1.8, -0.2],
+        [ 0.0, -0.2,  0.0]
+    ], dtype=tf.float32)
+    # Shape for depthwise conv: [filter_height, filter_width, in_channels, channel_multiplier]
+    kernel_stack = tf.stack([sharpen_kernel, sharpen_kernel, sharpen_kernel], axis=-1)
+    kernel_stack = tf.expand_dims(kernel_stack, axis=-1)
+    
+    sharpened = tf.nn.depthwise_conv2d(rgb_enhanced, kernel_stack, strides=[1, 1, 1, 1], padding='SAME')
+    return tf.clip_by_value(sharpened, 0.0, 255.0)
+
 # Optimize pipeline for GPU
 # NOTE: .cache() removed — dataset is too large (~157K images) to fit in RAM.
 # OS-level file caching + .prefetch() keeps the GPU fed efficiently.
 def prepare_dataset(ds, augment=False):
+    # Apply YUV contrast stretching & sharpening to enhance leaf & disease features
+    ds = ds.map(lambda x, y: (leaf_feature_enhancement(x), y),
+                num_parallel_calls=cfg.PREFETCH)
     if augment:
         ds = ds.map(lambda x, y: (data_augmentation(x, training=True), y),
                     num_parallel_calls=cfg.PREFETCH)
@@ -711,3 +735,33 @@ print("=" * 60)
 
 # Cleanup
 gc.collect()
+
+# %% --- CELL 18: Create & Auto-Download Output Archive ---
+import zipfile
+from IPython.display import FileLink, HTML, display
+
+# Find all generated files to include in the zip archive
+files_to_zip = [
+    'plant_disease_efficientnetb3.keras',
+    'plant_disease_b3_int8.tflite',
+    'class_labels.txt',
+    'training_curves.png',
+    'confusion_matrix.png',
+    'classification_report.txt',
+    'gradcam_features.png',
+    'class_distribution.png',
+    'sample_images.png'
+]
+
+zip_name = 'krishimitra_outputs.zip'
+print("Creating output zip archive...")
+with zipfile.ZipFile(zip_name, 'w') as zipf:
+    for f in files_to_zip:
+        if os.path.exists(f):
+            zipf.write(f)
+            print(f"  Added to archive: {f}")
+
+print(f"\n📦 Created output archive: {zip_name}")
+print("Triggering automatic download...")
+display(HTML(f'<a id="download_link" href="{zip_name}" download>Click here to download if it does not start automatically</a>'))
+display(HTML('<script>document.getElementById("download_link").click();</script>'))

@@ -109,28 +109,63 @@ print("Dataset root:", dataset_root)
 crop_folders = sorted([p for p in dataset_root.iterdir() if p.is_dir()])
 print(f"Found {len(crop_folders)} crop folders")
 
-# Flatten into Crop___Disease symlinked structure
+# Flatten and Balance dataset (via file-level symlinks)
+# We map each Crop/Disease category to flat_dataset/Crop___Disease.
+# To prevent class imbalance bias (e.g. towards Chilli), we apply exact class balancing:
+# - If a class has > TARGET_SAMPLES_PER_CLASS, we randomly select TARGET_SAMPLES_PER_CLASS images.
+# - If a class has < TARGET_SAMPLES_PER_CLASS, we duplicate symlinks to reach TARGET_SAMPLES_PER_CLASS.
+# This ensures every crop/disease has exactly equal representation in training and validation.
+
 FLAT_DIR = '/kaggle/working/flat_dataset'
 flat_path = Path(FLAT_DIR)
 if flat_path.exists():
     shutil.rmtree(flat_path)
 os.makedirs(flat_path, exist_ok=True)
 
+TARGET_SAMPLES_PER_CLASS = 600
 total_classes = 0
 total_images = 0
+
 for crop_dir in crop_folders:
     for disease_dir in sorted(crop_dir.iterdir()):
         if not disease_dir.is_dir():
             continue
+        
         class_name = f"{crop_dir.name}___{disease_dir.name}"
         link_path = flat_path / class_name
-        os.symlink(str(disease_dir), str(link_path))
-        img_count = len([f for f in disease_dir.iterdir()
-                         if f.suffix.lower() in ('.jpg','.jpeg','.png','.bmp')])
+        os.makedirs(link_path, exist_ok=True)
+        
+        # Get list of all original images
+        img_files = sorted([f for f in disease_dir.iterdir()
+                            if f.suffix.lower() in ('.jpg', '.jpeg', '.png', '.bmp')])
+        num_orig = len(img_files)
+        if num_orig == 0:
+            continue
+            
+        # Select exactly TARGET_SAMPLES_PER_CLASS files
+        if num_orig >= TARGET_SAMPLES_PER_CLASS:
+            # Undersample: randomly select target number without replacement
+            selected_files = np.random.choice(img_files, size=TARGET_SAMPLES_PER_CLASS, replace=False)
+        else:
+            # Oversample: keep all original and duplicate some
+            selected_files = list(img_files)
+            copies_needed = TARGET_SAMPLES_PER_CLASS - num_orig
+            for i in range(copies_needed):
+                selected_files.append(img_files[i % num_orig])
+                
+        # Create symlinks in the flat directory
+        for idx, f in enumerate(selected_files):
+            # If duplicated, give unique filenames to avoid collision
+            link_name = f"balanced_{idx}_{f.name}"
+            os.symlink(str(f), str(link_path / link_name))
+            
+        final_count = len(list(link_path.iterdir()))
         total_classes += 1
-        total_images += img_count
+        total_images += final_count
 
-print(f"✅ Flattened: {total_classes} classes, {total_images} images")
+print(f"\n✅ Balanced dataset created at: {FLAT_DIR}")
+print(f"   Total classes: {total_classes}")
+print(f"   Total images : {total_images} (exactly {TARGET_SAMPLES_PER_CLASS} per class)")
 
 train_dir = FLAT_DIR
 val_dir = None
@@ -148,44 +183,7 @@ for cls in class_names:
 
 print(f"Total classes: {NUM_CLASSES}")
 print(f"Total images: {sum(class_counts.values())}")
-
-# %% --- CELL D: Oversample Minority Classes ---
-MIN_SAMPLES = 200
-minority_classes = {cls: cnt for cls, cnt in class_counts.items() if cnt < MIN_SAMPLES}
-print(f"\n⚠️  {len(minority_classes)} classes have < {MIN_SAMPLES} images — oversampling...")
-
-for cls, count in minority_classes.items():
-    cls_dir = Path(train_dir) / cls
-    orig_files = [cls_dir / f for f in os.listdir(cls_dir)
-                  if f.lower().endswith(('.jpg','.jpeg','.png','.bmp'))]
-    if not orig_files:
-        continue
-
-    real_target = cls_dir.resolve()
-    os.unlink(cls_dir)
-    os.makedirs(cls_dir)
-
-    for f in real_target.iterdir():
-        if f.suffix.lower() in ('.jpg','.jpeg','.png','.bmp'):
-            shutil.copy2(str(f), str(cls_dir / f.name))
-
-    existing = [f for f in cls_dir.iterdir()]
-    copies_needed = MIN_SAMPLES - len(existing)
-    for i in range(copies_needed):
-        src = existing[i % len(existing)]
-        dst = cls_dir / f"oversample_{i}_{src.name}"
-        shutil.copy2(str(src), str(dst))
-    new_count = len(list(cls_dir.iterdir()))
-    print(f"  {cls}: {count} → {new_count}")
-
-# Recount
-for cls in class_names:
-    cls_path = os.path.join(train_dir, cls)
-    class_counts[cls] = len([f for f in os.listdir(cls_path)
-                             if f.lower().endswith(('.jpg','.jpeg','.png','.bmp'))])
-
-print(f"\n✅ After oversampling: {sum(class_counts.values())} total images")
-print(f"   Min class: {min(class_counts.values())}, Max: {max(class_counts.values())}")
+print(f"Min class: {min(class_counts.values())}, Max: {max(class_counts.values())}")
 
 # %% --- CELL E: Data Pipeline ---
 data_augmentation = keras.Sequential([
@@ -219,7 +217,57 @@ val_ds = tf.keras.utils.image_dataset_from_directory(
     seed=cfg.SEED,
 )
 
+def leaf_feature_enhancement(images):
+    """
+    Enhance Color, Texture, Lesion, and Vein features to match Android app pre-processing.
+    1. YUV Contrast Stretching: enhances disease spot colors and leaf color variations.
+    2. Laplacian Sharpening: sharpens lesion boundaries, spots, veins, and textures.
+    """
+    # 1. YUV Adaptive Contrast Stretching
+    images_normalized = images / 255.0
+    yuv = tf.image.rgb_to_yuv(images_normalized)
+    y, u, v = tf.split(yuv, 3, axis=-1)
+    
+    # Calculate stats per image in the batch
+    mean_y = tf.reduce_mean(y, axis=[1, 2, 3], keepdims=True)
+    std_y = tf.math.reduce_std(y, axis=[1, 2, 3], keepdims=True)
+    min_y = tf.reduce_min(y, axis=[1, 2, 3], keepdims=True)
+    max_y = tf.reduce_max(y, axis=[1, 2, 3], keepdims=True)
+    range_y = max_y - min_y
+    
+    # Stretched Y
+    stretched_y = (y - min_y) / (range_y + 1e-5)
+    # Soft blend: 60% stretched, 40% original
+    blended_y = 0.6 * stretched_y + 0.4 * y
+    
+    # Conditionally apply stretch only if Y channel std < 30/255 (~0.117) or mean outside [75/255, 180/255] (~0.294, ~0.706)
+    cond = (std_y < 0.117) | (mean_y < 0.294) | (mean_y > 0.706)
+    new_y = tf.where(cond, blended_y, y)
+    
+    # Reconstruct RGB
+    yuv_enhanced = tf.concat([new_y, u, v], axis=-1)
+    rgb_enhanced = tf.image.yuv_to_rgb(yuv_enhanced) * 255.0
+    
+    # 2. Laplacian Soft Sharpening (separate channels)
+    sharpen_kernel = tf.constant([
+        [ 0.0, -0.2,  0.0],
+        [-0.2,  1.8, -0.2],
+        [ 0.0, -0.2,  0.0]
+    ], dtype=tf.float32)
+    # Shape for depthwise conv: [filter_height, filter_width, in_channels, channel_multiplier]
+    kernel_stack = tf.stack([sharpen_kernel, sharpen_kernel, sharpen_kernel], axis=-1)
+    kernel_stack = tf.expand_dims(kernel_stack, axis=-1)
+    
+    sharpened = tf.nn.depthwise_conv2d(rgb_enhanced, kernel_stack, strides=[1, 1, 1, 1], padding='SAME')
+    return tf.clip_by_value(sharpened, 0.0, 255.0)
+
+# Optimize pipeline for GPU
+# NOTE: .cache() removed — dataset is too large (~157K images) to fit in RAM.
+# OS-level file caching + .prefetch() keeps the GPU fed efficiently.
 def prepare_dataset(ds, augment=False):
+    # Apply YUV contrast stretching & sharpening to enhance leaf & disease features
+    ds = ds.map(lambda x, y: (leaf_feature_enhancement(x), y),
+                num_parallel_calls=cfg.PREFETCH)
     if augment:
         ds = ds.map(lambda x, y: (data_augmentation(x, training=True), y),
                     num_parallel_calls=cfg.PREFETCH)
@@ -318,197 +366,23 @@ history_p2 = model.fit(
     verbose=1,
 )
 
-# %% --- CELL H: Training Curves ---
-fig, axes = plt.subplots(1, 2, figsize=(14, 5))
-
-epochs = range(1, len(history_p2.history['accuracy']) + 1)
-
-axes[0].plot(epochs, history_p2.history['accuracy'], 'b-', label='Train Acc', linewidth=2)
-axes[0].plot(epochs, history_p2.history['val_accuracy'], 'r-', label='Val Acc', linewidth=2)
-axes[0].set_title('Phase 2: Accuracy', fontsize=14, fontweight='bold')
-axes[0].set_xlabel('Epoch')
-axes[0].set_ylabel('Accuracy')
-axes[0].legend()
-axes[0].grid(True, alpha=0.3)
-
-axes[1].plot(epochs, history_p2.history['loss'], 'b-', label='Train Loss', linewidth=2)
-axes[1].plot(epochs, history_p2.history['val_loss'], 'r-', label='Val Loss', linewidth=2)
-axes[1].set_title('Phase 2: Loss', fontsize=14, fontweight='bold')
-axes[1].set_xlabel('Epoch')
-axes[1].set_ylabel('Loss')
-axes[1].legend()
-axes[1].grid(True, alpha=0.3)
-
-plt.tight_layout()
-plt.savefig('training_curves_phase2.png', dpi=150)
-plt.show()
-
-print(f"Best val accuracy: {max(history_p2.history['val_accuracy']):.4f}")
-
-# %% --- CELL I: Evaluation ---
-gc.collect()
-tf.keras.backend.clear_session()
-
-print("=" * 60)
-print("FINAL EVALUATION")
+# %% --- CELL H: Export Models & Auto-Download ---
+print("\n" + "=" * 60)
+print("EXPORTING MODELS")
 print("=" * 60)
 
-model = keras.models.load_model('best_model_phase2.keras')
-
-EVAL_BATCH = 4
-val_ds_eval = tf.keras.utils.image_dataset_from_directory(
-    train_dir,
-    image_size=(cfg.IMG_SIZE, cfg.IMG_SIZE),
-    batch_size=EVAL_BATCH,
-    label_mode='int',
-    validation_split=cfg.VAL_SPLIT,
-    subset='validation',
-    shuffle=False,
-    seed=cfg.SEED,
-)
-
-y_true = np.concatenate([y.numpy() for _, y in val_ds_eval])
-y_pred_probs = model.predict(val_ds_eval, verbose=1)
-y_pred = np.argmax(y_pred_probs, axis=1)
-del y_pred_probs
-gc.collect()
-
-# Classification report — use labels=range(NUM_CLASSES) to handle classes
-# missing from the val split (they'll show 0.0 instead of crashing)
-from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
-all_labels = list(range(NUM_CLASSES))
-report = classification_report(
-    y_true, y_pred,
-    labels=all_labels,
-    target_names=class_names,
-    digits=4,
-    zero_division=0
-)
-print("\nClassification Report:")
-print(report)
-
-with open('classification_report.txt', 'w') as f:
-    f.write(report)
-
-# Count how many classes actually appeared in validation
-classes_in_val = len(np.unique(y_true))
-print(f"Classes in validation set: {classes_in_val} / {NUM_CLASSES}")
-print(f"Overall Accuracy : {accuracy_score(y_true, y_pred):.4f}")
-print(f"Macro Precision  : {precision_score(y_true, y_pred, average='macro', zero_division=0):.4f}")
-print(f"Macro Recall     : {recall_score(y_true, y_pred, average='macro', zero_division=0):.4f}")
-print(f"Macro F1-Score   : {f1_score(y_true, y_pred, average='macro', zero_division=0):.4f}")
-print(f"Weighted F1-Score: {f1_score(y_true, y_pred, average='weighted', zero_division=0):.4f}")
-
-# %% --- CELL J: Confusion Matrix ---
-cm = confusion_matrix(y_true, y_pred, labels=all_labels)
-fig, ax = plt.subplots(figsize=(20, 18))
-sns.heatmap(cm, annot=False, fmt='d', cmap='Blues',
-            xticklabels=class_names, yticklabels=class_names, ax=ax)
-ax.set_title('Confusion Matrix', fontsize=16, fontweight='bold')
-ax.set_xlabel('Predicted', fontsize=12)
-ax.set_ylabel('Actual', fontsize=12)
-plt.xticks(rotation=90, fontsize=6)
-plt.yticks(fontsize=6)
-plt.tight_layout()
-plt.savefig('confusion_matrix.png', dpi=150)
-plt.show()
-
-# Top confused pairs
-cm_no_diag = cm.copy()
-np.fill_diagonal(cm_no_diag, 0)
-top_confused = []
-for i in range(len(class_names)):
-    for j in range(len(class_names)):
-        if cm_no_diag[i, j] > 0:
-            top_confused.append((class_names[i], class_names[j], cm_no_diag[i, j]))
-top_confused.sort(key=lambda x: x[2], reverse=True)
-print("\nTop 10 Most Confused Pairs:")
-for actual, predicted, count in top_confused[:10]:
-    print(f"  {actual} → {predicted}: {count}")
-
-# %% --- CELL K: Grad-CAM Feature Visualization ---
-def make_gradcam_heatmap(img_array, model, last_conv_layer_name=None):
-    """Generate Grad-CAM heatmap for leaf feature analysis."""
-    if last_conv_layer_name is None:
-        for layer in reversed(model.layers):
-            if 'conv' in layer.name.lower() or 'top_activation' in layer.name:
-                last_conv_layer_name = layer.name
-                break
-
-    grad_model = keras.Model(
-        model.inputs,
-        [model.get_layer(last_conv_layer_name).output, model.output]
-    )
-
-    with tf.GradientTape() as tape:
-        conv_outputs, predictions = grad_model(img_array)
-        pred_index = tf.argmax(predictions[0])
-        class_channel = predictions[:, pred_index]
-
-    grads = tape.gradient(class_channel, conv_outputs)
-    pooled_grads = tf.reduce_mean(grads, axis=(0, 1, 2))
-    conv_outputs = conv_outputs[0]
-    heatmap = conv_outputs @ pooled_grads[..., tf.newaxis]
-    heatmap = tf.squeeze(heatmap)
-    heatmap = tf.maximum(heatmap, 0) / (tf.math.reduce_max(heatmap) + 1e-8)
-    return heatmap.numpy(), pred_index.numpy()
-
-# Show Grad-CAM for 6 sample classes
-fig, axes = plt.subplots(3, 4, figsize=(16, 12))
-fig.suptitle('Grad-CAM: Leaf Feature Analysis', fontsize=16, fontweight='bold')
-
-sample_classes_gradcam = class_names[::max(1, len(class_names)//6)][:6]
-
-for idx, cls in enumerate(sample_classes_gradcam):
-    cls_path = os.path.join(train_dir, cls)
-    img_files = [f for f in os.listdir(cls_path)
-                 if f.lower().endswith(('.jpg','.jpeg','.png'))
-                 and not f.startswith('oversample_')]  # skip oversampled copies
-    if not img_files:
-        img_files = [f for f in os.listdir(cls_path) if f.lower().endswith(('.jpg','.jpeg','.png'))]
-    if not img_files:
-        continue
-
-    img = tf.keras.utils.load_img(os.path.join(cls_path, img_files[0]),
-                                   target_size=(cfg.IMG_SIZE, cfg.IMG_SIZE))
-    img_array = tf.keras.utils.img_to_array(img)
-    img_array_batch = np.expand_dims(img_array, axis=0)
-
-    try:
-        heatmap, pred_idx = make_gradcam_heatmap(img_array_batch, model)
-    except Exception as e:
-        print(f"  Grad-CAM failed for {cls}: {e}")
-        continue
-
-    r, c = idx // 3, (idx % 3) * 2
-
-    if r < 3 and c < 4:
-        axes[r, c].imshow(img_array / 255.0)
-        axes[r, c].set_title(cls.split('___')[-1][:25], fontsize=8)
-        axes[r, c].axis('off')
-
-        heatmap_resized = tf.image.resize(heatmap[..., np.newaxis],
-                                           (cfg.IMG_SIZE, cfg.IMG_SIZE)).numpy().squeeze()
-        axes[r, c+1].imshow(img_array / 255.0)
-        axes[r, c+1].imshow(heatmap_resized, alpha=0.5, cmap='jet')
-        axes[r, c+1].set_title(f'Pred: {class_names[pred_idx][:20]}', fontsize=7)
-        axes[r, c+1].axis('off')
-
-plt.tight_layout()
-plt.savefig('gradcam_features.png', dpi=150)
-plt.show()
-
-# %% --- CELL L: Export Models ---
 # Save final Keras model
 model.save('plant_disease_efficientnetb3.keras')
-print("✅ Saved: plant_disease_efficientnetb3.keras")
+print("✅ Saved Keras model: plant_disease_efficientnetb3.keras")
 
-# Export to TFLite (int8 quantized for KrishiMitra Android app)
+# Export to TFLite (int8/uint8 quantized for KrishiMitra Android app)
+print("Converting model to TFLite (int8 quantized)...")
 converter = tf.lite.TFLiteConverter.from_keras_model(model)
 converter.optimizations = [tf.lite.Optimize.DEFAULT]
 
+# Use val_ds directly for representative dataset calibration
 def representative_dataset():
-    for images, _ in val_ds_eval.take(20):
+    for images, _ in val_ds.take(20):
         for img in images:
             yield [tf.cast(tf.expand_dims(img, 0), tf.float32)]
 
@@ -525,28 +399,32 @@ tflite_path = 'plant_disease_b3_int8.tflite'
 with open(tflite_path, 'wb') as f:
     f.write(tflite_model)
 
-print(f"✅ Saved: {tflite_path} ({os.path.getsize(tflite_path) / (1024*1024):.1f} MB)")
+print(f"✅ Saved TFLite model: {tflite_path} ({os.path.getsize(tflite_path) / (1024*1024):.1f} MB)")
 
 # Save class labels
 with open('class_labels.txt', 'w') as f:
     for name in class_names:
         f.write(name + '\n')
-print("✅ Saved: class_labels.txt")
+print("✅ Saved class labels: class_labels.txt")
 
-# %% --- CELL M: Final Summary ---
-print("\n" + "=" * 60)
-print("PIPELINE SUMMARY")
-print("=" * 60)
-print(f"Model         : EfficientNet-B3 (Transfer Learning)")
-print(f"Input Size    : {cfg.IMG_SIZE}x{cfg.IMG_SIZE}x3")
-print(f"Num Classes   : {NUM_CLASSES}")
-print(f"Batch Size    : {cfg.BATCH_SIZE}")
-print(f"Mixed Precision: Enabled (float16)")
-print(f"Phase 2 Epochs: {cfg.EPOCHS_PHASE2}")
-print(f"Best Val Acc  : {max(history_p2.history['val_accuracy']):.4f}")
-print(f"Augmentation  : Flip, Rotate, Zoom, Contrast, Brightness")
-print(f"Regularization: Dropout({cfg.DROPOUT}), LabelSmooth({cfg.LABEL_SMOOTHING})")
-print(f"Exports       : .keras, .tflite (int8), class_labels.txt")
-print("=" * 60)
+# Create a zip archive containing only the essential model files
+import zipfile
+from IPython.display import HTML, display
 
+zip_name = 'krishimitra_model.zip'
+files_to_zip = ['plant_disease_efficientnetb3.keras', 'plant_disease_b3_int8.tflite', 'class_labels.txt']
+
+print(f"\n📦 Packaging model files into {zip_name}...")
+with zipfile.ZipFile(zip_name, 'w') as zipf:
+    for f in files_to_zip:
+        if os.path.exists(f):
+            zipf.write(f)
+            print(f"  Added to archive: {f}")
+
+print(f"✅ Created archive: {zip_name}")
+print("Triggering automatic download...")
+display(HTML(f'<a id="download_link" href="{zip_name}" download>Click here to download if it does not start automatically</a>'))
+display(HTML('<script>document.getElementById("download_link").click();</script>'))
+
+# Final clean up
 gc.collect()

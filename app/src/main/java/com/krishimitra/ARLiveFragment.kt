@@ -43,6 +43,19 @@ import java.util.concurrent.atomic.AtomicBoolean
 @ExperimentalGetImage
 class ARLiveFragment : Fragment() {
 
+    companion object {
+        private const val ARG_CROP_NAME = "arg_crop_name"
+
+        /** Create an ARLiveFragment pre-filtered to a specific crop. */
+        fun newInstance(cropName: String): ARLiveFragment {
+            return ARLiveFragment().apply {
+                arguments = Bundle().apply {
+                    putString(ARG_CROP_NAME, cropName)
+                }
+            }
+        }
+    }
+
     private var _binding: FragmentArLiveBinding? = null
     private val binding get() = _binding!!
 
@@ -53,6 +66,9 @@ class ARLiveFragment : Fragment() {
     private var camera: Camera? = null
     private var cameraProvider: ProcessCameraProvider? = null
     private var isFlashOn = false
+
+    /** The crop selected by the user on the CropSelectFragment. */
+    private var selectedCrop: String? = null
 
     private var lastAnalysisTime = 0L
     private val analysisInterval = 500L  // Faster analysis for better EMA smoothing
@@ -104,13 +120,12 @@ class ARLiveFragment : Fragment() {
         database = AppDatabase.getDatabase(requireContext())
         classifier = TFLiteClassifier.create(requireContext())
         cameraExecutor = Executors.newSingleThreadExecutor()
+
+        // Read the crop selected by the user
+        selectedCrop = arguments?.getString(ARG_CROP_NAME)
         
         setupUI()
-        
-        // IMPORTANT: In show/hide strategy, only start if NOT hidden
-        if (!isHidden) {
-            checkAndStartCamera()
-        }
+        checkAndStartCamera()
     }
 
     /**
@@ -123,6 +138,15 @@ class ARLiveFragment : Fragment() {
         } else {
             stopCamera()
         }
+    }
+
+    /**
+     * Extract the crop name portion from a label string.
+     * E.g., "Tomato - Early Blight" → "Tomato"
+     */
+    private fun extractCropName(label: String): String {
+        val idx = label.indexOf(" - ")
+        return if (idx > 0) label.substring(0, idx).trim() else label
     }
 
     override fun onResume() {
@@ -386,9 +410,16 @@ class ARLiveFragment : Fragment() {
         try {
             val rotatedBitmap = ImageUtils.rotateBitmap(bitmap, imageProxy.imageInfo.rotationDegrees)
             if (rotatedBitmap !== bitmap) bitmap.recycle()
-            val predictions = localCls.classifyTop3(rotatedBitmap)
+
+            // Use crop-filtered classification if user selected a crop
+            val crop = selectedCrop
+            val predictions = if (crop != null) {
+                localCls.classifyTop3ForCrop(rotatedBitmap, crop)
+            } else {
+                localCls.classifyTop3(rotatedBitmap)
+            }
             
-            Log.d(TAG, "AR Scan frame classification done. Predictions size: ${predictions.size}")
+            Log.d(TAG, "AR Scan frame classification done. Predictions size: ${predictions.size} (crop filter: $crop)")
             for (p in predictions) {
                 Log.d(TAG, "Prediction: ${p.label} -> ${p.confidence} (index: ${p.index})")
             }
@@ -454,6 +485,24 @@ class ARLiveFragment : Fragment() {
                             // Update UI dynamically while scanning
                             updateDetectionUI(smoothedLabel, smoothedConf, bestPredictionUri)
                         }
+                    }
+                }
+            } else {
+                // If predictions are empty, decay all smoothed confidences
+                val keysToDecay = smoothedConfidences.keys.toList()
+                for (key in keysToDecay) {
+                    val decayed = (1f - smoothingAlpha) * (smoothedConfidences[key] ?: 0f)
+                    if (decayed < 0.01f) {
+                        smoothedConfidences.remove(key)
+                    } else {
+                        smoothedConfidences[key] = decayed
+                    }
+                }
+                activity?.runOnUiThread {
+                    if (isAdded && _binding != null) {
+                        binding.tvDisease.text = getString(R.string.scanning)
+                        binding.tvDescription.text = getString(R.string.keep_steady_msg)
+                        binding.tvConfidence.text = ""
                     }
                 }
             }
@@ -528,7 +577,7 @@ class ARLiveFragment : Fragment() {
                         confidence = confidence.toDouble(),
                         timestamp = System.currentTimeMillis(),
                         mode = DetectionMode.AR,
-                        cropName = "Unknown",
+                        cropName = selectedCrop ?: extractCropName(disease),
                         imageUri = imageUri
                     )
                 )
